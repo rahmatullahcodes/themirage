@@ -28,13 +28,17 @@ export async function GET(req: NextRequest) {
 
     if (session.role === 'CREATOR') {
       const ownCreator = findCreatorByUserId(session.userId);
-      const ownCreatorId = ownCreator?.id || session.userId;
-      const creatorIdParam = searchParams.get('creatorId') || undefined;
+      if (!ownCreator) {
+        // User is marked CREATOR but has no creator record — return empty
+        return NextResponse.json({ success: true, count: 0, requests: [] });
+      }
+      const ownCreatorId = ownCreator.id;
       const customerIdParam = searchParams.get('customerId') || undefined;
-      const requests = getCustomRequests({
-        creatorId: creatorIdParam,
-        customerId: customerIdParam,
-      }).filter((r) => r.creatorId === ownCreatorId || r.customerId === session.userId);
+      // Always filter by this creator's own ID regardless of query params
+      // so a creator can never see another creator's orders
+      let requests = getCustomRequests({ customerId: customerIdParam }).filter(
+        (r) => r.creatorId === ownCreatorId
+      );
       return NextResponse.json({ success: true, count: requests.length, requests });
     }
 

@@ -10,12 +10,37 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://themirage.world'),
   title: 'The Mirage | Real People. Exclusive Content. Your World.',
   description:
     'The Mirage is a premium creator subscription platform connecting verified creators with subscribers. Real-time messaging, pay-per-view media, and exclusive content.',
   icons: {
     icon: '/assets/the_mirage_logo.png',
     apple: '/assets/the_mirage_logo.png',
+  },
+  openGraph: {
+    type: 'website',
+    url: 'https://themirage.world',
+    siteName: 'The Mirage',
+    title: 'The Mirage — Real People. Exclusive Content. Your World.',
+    description:
+      'The Mirage is a premium creator subscription platform. Subscribe to verified creators for exclusive content, real-time messaging, and pay-per-view media.',
+    images: [
+      {
+        url: '/assets/the_mirage_logo.png',
+        width: 1024,
+        height: 341,
+        alt: 'The Mirage — Premium Creator Platform',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    site: '@TheMirageWorld',
+    title: 'The Mirage — Real People. Exclusive Content. Your World.',
+    description:
+      'Subscribe to verified creators for exclusive content, real-time chat, and pay-per-view media on The Mirage.',
+    images: ['/assets/the_mirage_logo.png'],
   },
 };
 
