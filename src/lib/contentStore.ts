@@ -1703,6 +1703,10 @@ function getDefaultSeedPasswordHash(): string {
   return cachedDefaultSeedHash;
 }
 
+function uniqueSuffix(): string {
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export function sanitizeUserRecord(user: UserRecord): UserRecord {
   const { passwordHash: _omitted, ...safe } = user;
   return safe as UserRecord;
@@ -2139,7 +2143,7 @@ export function registerNewUser(params: {
   }
 
   const now = new Date().toISOString();
-  const userId = `usr_${Date.now()}`;
+  const userId = `usr_${uniqueSuffix()}`;
   const assignedRole: UserRole =
     params.allowAdminRole && (params.role === 'ADMIN' || params.role === 'CREATOR' || params.role === 'SUBSCRIBER')
       ? params.role
@@ -2322,7 +2326,11 @@ export function updateUserProfile(
   if (updates.name && updates.name.trim()) user.name = updates.name.trim();
   if (updates.username !== undefined && updates.username.trim()) {
     const clean = updates.username.trim().toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_-]/g, '');
-    if (clean) user.username = clean;
+    if (clean) {
+      const duplicateUser = db.users.find(u => u.id !== userId && u.username.toLowerCase() === clean);
+      if (duplicateUser) return { success: false, error: 'Username is already taken' };
+      user.username = clean;
+    }
   }
   if (updates.bio !== undefined) user.bio = updates.bio;
   if (updates.avatar !== undefined) user.avatar = updates.avatar.trim();
@@ -2475,11 +2483,13 @@ export function updateCreatorAdmin(
   if (updates.name !== undefined && updates.name.trim()) {
     creator.name = updates.name.trim();
   }
+  let oldHandleLower = creator.handle.toLowerCase();
   if (updates.handle !== undefined && updates.handle.trim()) {
     const cleanHandle = updates.handle.trim().toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_-]/g, '');
     if (cleanHandle && cleanHandle !== creator.handle.toLowerCase()) {
       const dup = db.creators.find(c => c.id !== creator.id && c.handle.toLowerCase() === cleanHandle);
       if (dup) return { success: false, error: 'Creator handle is already taken' };
+      oldHandleLower = creator.handle.toLowerCase();
       creator.handle = cleanHandle;
     }
   }
@@ -2527,6 +2537,15 @@ export function updateCreatorAdmin(
       r.creatorHandle = creator.handle;
     }
   });
+  if (oldHandleLower !== creator.handle.toLowerCase()) {
+    const nextHandleLower = creator.handle.toLowerCase();
+    db.chatMessages.forEach(m => {
+      if (m.creatorHandle.toLowerCase() === oldHandleLower) {
+        m.creatorHandle = nextHandleLower;
+        m.conversationKey = `${m.userId}:${nextHandleLower}`;
+      }
+    });
+  }
 
   saveDb(db);
   return { success: true, creator };
@@ -2543,9 +2562,14 @@ export function deleteCreatorAdmin(creatorIdOrHandle: string): { success: boolea
   );
   if (idx === -1) return { success: false, error: 'Creator not found' };
   const [removed] = db.creators.splice(idx, 1);
+  const linkedUser = db.users.find(u => u.id === removed.userId || u.id === removed.id);
+  if (linkedUser && linkedUser.role === 'CREATOR') {
+    linkedUser.role = 'SUBSCRIBER';
+  }
   db.posts = db.posts.filter(p => p.creatorId !== removed.id);
   db.subscriptions = db.subscriptions.filter(s => s.creatorId !== removed.id);
   db.follows = db.follows.filter(f => f.creatorId !== removed.id);
+  db.customRequests = db.customRequests.filter(r => r.creatorId !== removed.id);
   saveDb(db);
   return { success: true };
 }
@@ -2654,7 +2678,7 @@ export function followCreator(userId: string, creatorIdOrHandle: string): { succ
   if (existing) return { success: true, follow: existing };
 
   const follow: FollowRecord = {
-    id: `fol-${Date.now()}`,
+    id: `fol-${uniqueSuffix()}`,
     userId,
     creatorId: creator?.id || resolvedId,
     creatorHandle: creator?.handle || creatorIdOrHandle.replace(/^@/, '').toLowerCase(),
@@ -2736,10 +2760,12 @@ export function getChatConversationsForUser(params: {
   if (mode === 'creator') {
     const cleanCreatorHandle = (params.creatorHandle || '').replace(/^@/, '').toLowerCase();
     const myCreator =
-      db.creators.find(c => cleanCreatorHandle && c.handle.toLowerCase() === cleanCreatorHandle) ||
-      db.creators.find(c => c.userId === params.userId || c.id === params.userId) ||
-      db.creators[0];
-    const handle = myCreator ? myCreator.handle.toLowerCase() : 'luna-rae';
+      (cleanCreatorHandle ? db.creators.find(c => c.handle.toLowerCase() === cleanCreatorHandle) : undefined) ||
+      db.creators.find(c => c.userId === params.userId || c.id === params.userId);
+    if (!myCreator) {
+      return { mode: 'creator' as const, activeCreatorHandle: cleanCreatorHandle || null, conversations: [] };
+    }
+    const handle = myCreator.handle.toLowerCase();
 
     // Collect all fan users + any userId who messaged or requested custom content from this creator
     const fanMap = new Map<string, { id: string; name: string; username: string; avatar?: string }>();
@@ -2867,7 +2893,7 @@ export function createCustomRequest(params: {
   const numericPrice = Math.max(5, Number(params.price) || 35);
 
   const reqItem: CustomRequestRecord = {
-    id: `req-${Date.now()}`,
+    id: `req-${uniqueSuffix()}`,
     customerId: params.customerId,
     customerName: params.customerName || customer?.name || 'Subscriber',
     customerHandle: params.customerHandle || (customer ? `@${customer.username}` : '@subscriber'),
@@ -3042,7 +3068,7 @@ export function checkMediaAuthorization(
     return { authorized: false, error: 'Post not found' };
   }
 
-  if (userId && post.creatorId === userId) {
+  if (userId && (post.creatorId === userId || resolveCreatorId(userId) === post.creatorId)) {
     return { authorized: true, post };
   }
 
@@ -3087,7 +3113,7 @@ export function getFeedForUser(creatorHandle?: string, userId?: string | null): 
       return post;
     }
 
-    const isOwner = userId === post.creatorId;
+    const isOwner = Boolean(userId && (userId === post.creatorId || resolveCreatorId(userId) === post.creatorId));
     const isSubscribed = isUserSubscribedToCreator(userId, post.creatorId);
     const hasPurchased = hasUserPurchasedPost(userId, post.id);
 
@@ -3130,7 +3156,7 @@ export function purchaseIndividualContent(params: {
     return { success: false, error: 'This content is not currently available for purchase.' };
   }
 
-  if (post.creatorId === userId) {
+  if (post.creatorId === userId || resolveCreatorId(userId) === post.creatorId) {
     return { success: false, error: 'Creators cannot purchase their own content.' };
   }
 
@@ -3305,9 +3331,13 @@ export function createCreatorPost(data: {
   }
 
   const visibility = isPreview ? 'PUBLIC' : data.visibility;
+  const numericPrice = !isPreview && visibility === 'PURCHASE_ONLY' ? Number(data.price || 0) : 0;
+  if (!isPreview && visibility === 'PURCHASE_ONLY' && (!Number.isFinite(numericPrice) || numericPrice <= 0)) {
+    throw new Error('Paid Pay-Per-View content must have a price greater than $0.00.');
+  }
 
   const newPost: PostItem = {
-    id: `post-${Date.now()}`,
+    id: `post-${uniqueSuffix()}`,
     creatorId: creator?.id || data.creatorId,
     creatorHandle: creator?.handle || data.creatorHandle,
     creatorName: creator?.name || data.creatorName,
@@ -3325,7 +3355,7 @@ export function createCreatorPost(data: {
     visibility,
     isPublicPreview: isPreview,
     status: data.status || 'PUBLISHED',
-    price: (!isPreview && visibility === 'PURCHASE_ONLY') ? Number(data.price || 0) : 0,
+    price: numericPrice,
     likeCount: 0,
     salesCount: 0,
     createdAt: new Date().toISOString(),
@@ -3381,7 +3411,15 @@ export function updatePostDetails(
   }
 
   if (updates.price !== undefined) {
-    post.price = Number(updates.price);
+    if (post.visibility === 'PURCHASE_ONLY') {
+      const nextPrice = Number(updates.price);
+      if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        return { success: false, error: 'Paid Pay-Per-View price must be greater than $0.00' };
+      }
+      post.price = Number(nextPrice.toFixed(2));
+    } else {
+      post.price = 0;
+    }
   }
   if (updates.status !== undefined) {
     if (updates.status === 'PUBLISHED' && post.status !== 'PUBLISHED' && post.isPublicPreview) {
@@ -3399,7 +3437,18 @@ export function updatePostDetails(
   if (updates.caption !== undefined) post.caption = updates.caption;
   if (updates.mediaUrl !== undefined && updates.mediaUrl.trim()) post.mediaUrl = updates.mediaUrl.trim();
   if (updates.thumbnailUrl !== undefined && updates.thumbnailUrl.trim()) post.thumbnailUrl = updates.thumbnailUrl.trim();
-  if (updates.mediaType !== undefined) post.mediaType = updates.mediaType;
+  if (updates.mediaType !== undefined && updates.mediaType !== post.mediaType) {
+    if (post.isPublicPreview && post.status === 'PUBLISHED') {
+      const counts = getCreatorPreviewCounts(post.creatorId);
+      if (updates.mediaType === 'IMAGE' && !counts.canAddPhoto) {
+        return { success: false, error: 'Maximum of 3 public preview photos allowed per creator. Please unmark an existing preview photo first.' };
+      }
+      if (updates.mediaType === 'VIDEO' && !counts.canAddVideo) {
+        return { success: false, error: 'Maximum of 2 public preview videos allowed per creator. Please unmark an existing preview video first.' };
+      }
+    }
+    post.mediaType = updates.mediaType;
+  }
   post.updatedAt = new Date().toISOString();
 
   saveDb(db);

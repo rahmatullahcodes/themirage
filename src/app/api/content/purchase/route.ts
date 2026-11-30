@@ -5,6 +5,7 @@ import {
   findUserById,
   hasUserPurchasedPost,
   isCreatorSuspended,
+  resolveCreatorId,
   getUserPurchasesLibrary,
   createPendingPayment,
   attachPayramReferenceToPendingPayment,
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      if (post.creatorId === auth.user.userId) {
+      if (post.creatorId === auth.user.userId || resolveCreatorId(auth.user.userId) === post.creatorId) {
         return NextResponse.json(
           { success: false, message: 'Creators cannot purchase their own content.' },
           { status: 400 }

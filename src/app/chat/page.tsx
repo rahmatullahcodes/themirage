@@ -112,7 +112,11 @@ function ChatContent() {
       const me = await fetchCurrentSessionUser();
       if (!active) return;
       if (!me) {
-        router.replace('/login?redirect=/chat');
+        const nextUrl =
+          typeof window !== 'undefined'
+            ? `${window.location.pathname}${window.location.search}`
+            : '/chat';
+        router.replace(`/login?redirect=${encodeURIComponent(nextUrl)}`);
         return;
       }
 
@@ -538,23 +542,29 @@ function ChatContent() {
           paid: !isCreatorSendingOffer,
         }),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         socketRef.current?.emit('custom_content_update', {
           conversationId: `${selectedThread.userId}:${selectedThread.creatorHandle}`,
         });
         fetchActiveThread(false);
         fetchConversations();
+        setPaymentNotice(
+          isCreatorSendingOffer
+            ? 'Paid custom offer sent to subscriber in chat!'
+            : 'Custom request submitted & sent directly to Creator Studio!'
+        );
+        setTimeout(() => setPaymentNotice(null), 4000);
+        setShowCustomModal(false);
+        setCustomTitle('');
+      } else {
+        setPaymentNotice(data?.message || 'Unable to submit custom request.');
+        setTimeout(() => setPaymentNotice(null), 4500);
       }
-    } catch {}
-
-    setPaymentNotice(
-      isCreatorSendingOffer
-        ? 'Paid custom offer sent to subscriber in chat!'
-        : 'Custom request submitted & sent directly to Creator Studio!'
-    );
-    setTimeout(() => setPaymentNotice(null), 4000);
-    setShowCustomModal(false);
-    setCustomTitle('');
+    } catch {
+      setPaymentNotice('Network error submitting custom request.');
+      setTimeout(() => setPaymentNotice(null), 4500);
+    }
   };
 
   const filteredConversations = conversations.filter((c) => {
@@ -831,6 +841,12 @@ function ChatContent() {
                         <div className="p-2 rounded bg-green-950/40 border border-green-500/30 text-[11px] text-green-300 flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5" />
                           <span>Payment verified! Deliver in Creator Studio Custom Requests.</span>
+                        </div>
+                      )}
+
+                      {msg.offerDetails.status === 'CANCELLED' && (
+                        <div className="p-2 rounded bg-red-950/40 border border-red-500/30 text-[11px] text-red-300">
+                          Order Cancelled
                         </div>
                       )}
 

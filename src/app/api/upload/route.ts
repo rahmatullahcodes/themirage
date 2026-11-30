@@ -56,10 +56,11 @@ export async function POST(req: NextRequest) {
     const mimeLower = (file.type || '').toLowerCase();
     const mimeInfo = ALLOWED_MIME_TYPES[mimeLower];
     const rawExt = path.extname(file.name || '').toLowerCase();
+    const isBlockedSvg = mimeLower.includes('svg') || rawExt === '.svg';
     const isVideoExt = ['.mp4', '.mov', '.webm', '.m4v'].includes(rawExt) || mimeLower.startsWith('video/');
-    const isImageExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif', '.avif'].includes(rawExt) || mimeLower.startsWith('image/');
+    const isImageExt = !isBlockedSvg && (['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif', '.avif'].includes(rawExt) || mimeLower.startsWith('image/'));
 
-    if (!mimeInfo && !isVideoExt && !isImageExt) {
+    if (isBlockedSvg || (!mimeInfo && !isVideoExt && !isImageExt)) {
       return NextResponse.json(
         { success: false, message: 'Unsupported file format. Please upload JPG, PNG, WEBP, GIF, MP4, MOV, or WEBM.' },
         { status: 400 }

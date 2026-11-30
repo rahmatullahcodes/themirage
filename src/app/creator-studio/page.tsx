@@ -1123,8 +1123,8 @@ export default function CreatorStudioPage() {
                   </div>
                 </div>
 
-                {/* Individual Price Setting (When PURCHASE_ONLY) */}
-                {postVisibility === 'PURCHASE_ONLY' && (
+                {/* Individual Price Setting (When PURCHASE_ONLY and not Public Preview) */}
+                {postVisibility === 'PURCHASE_ONLY' && !isPublicPreview && (
                   <div className="p-4 rounded-2xl bg-[#181824] border border-[#d4af37]/30 space-y-2">
                     <div className="flex justify-between items-center">
                       <label className="text-xs font-semibold text-white">
@@ -2354,7 +2354,11 @@ export default function CreatorStudioPage() {
               <div className="flex justify-between"><span className="text-[#8e8e9e]">Total Lifetime Value</span><span className="font-bold text-[#f5d77f]">{viewSubscriberModal.totalSpent}</span></div>
             </div>
             <Link
-              href={`/chat?creator=${encodeURIComponent(creatorUser.username)}`}
+              href={
+                viewSubscriberModal.userId
+                  ? `/chat?role=creator&customer=${encodeURIComponent(viewSubscriberModal.userId)}`
+                  : '/chat?role=creator'
+              }
               className="w-full py-2.5 rounded-xl gold-button font-bold flex items-center justify-center gap-1.5"
             >
               <MessageSquare className="w-3.5 h-3.5" /> Open Studio Direct Chat

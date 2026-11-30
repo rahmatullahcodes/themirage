@@ -315,7 +315,7 @@ async function runTests() {
   console.log('✓ Test 16: Admin Catalog GET & PATCH passed (Moderation verified)');
   passed++;
 
-  // 17. Frontend Routes Verification across all public & panel pages
+  // 17. Frontend Routes Verification across all public & panel pages + SEO files
   const routesToVerify = [
     '/',
     '/explore',
@@ -329,6 +329,7 @@ async function runTests() {
     '/creator-studio',
     '/admin',
     '/chat',
+    '/checkout/status',
     '/creator/luna-rae',
     '/creator/ellie',
     '/creator/mia-carter',
@@ -347,11 +348,38 @@ async function runTests() {
     );
   }
 
+  const homeHtmlRes = await request('GET', '/');
+  assert.ok(
+    typeof homeHtmlRes.data === 'string' &&
+      homeHtmlRes.data.includes('The Mirage World') &&
+      homeHtmlRes.data.includes('application/ld+json'),
+    'Homepage must expose The Mirage World title/schema metadata'
+  );
+
+  const sitemapRes = await request('GET', '/sitemap.xml');
+  assert.strictEqual(sitemapRes.status, 200, 'GET /sitemap.xml must return 200');
+  assert.ok(
+    typeof sitemapRes.data === 'string' && sitemapRes.data.includes('<urlset'),
+    '/sitemap.xml must render valid XML urlset'
+  );
+
+  const robotsRes = await request('GET', '/robots.txt');
+  assert.strictEqual(robotsRes.status, 200, 'GET /robots.txt must return 200');
+  assert.ok(
+    typeof robotsRes.data === 'string' && robotsRes.data.includes('Sitemap:'),
+    '/robots.txt must expose Sitemap directive'
+  );
+
+  for (const assetPath of ['/favicon.ico', '/icon-192.png', '/icon-512.png', '/assets/og-mirage.png']) {
+    const assetRes = await request('GET', assetPath);
+    assert.strictEqual(assetRes.status, 200, `Asset ${assetPath} must return 200 OK`);
+  }
+
   const creatorRouteRes = await request('GET', '/creator/mia-carter');
   assert.ok(typeof creatorRouteRes.data === 'string' && creatorRouteRes.data.includes('Mia Carter'));
   const ellieRouteRes = await request('GET', '/creator/ellie');
   assert.ok(typeof ellieRouteRes.data === 'string' && ellieRouteRes.data.includes('Ellie'));
-  console.log(`✓ Test 17: All ${routesToVerify.length} Frontend Routes returned 200 OK without errors`);
+  console.log(`✓ Test 17: All ${routesToVerify.length} Frontend Routes, SEO sitemap/robots & Favicons returned 200 OK`);
   passed++;
 
   // 18. Real User Registration -> Admin User Accounts & Creators Sync
@@ -1060,6 +1088,152 @@ async function runTests() {
   }
 
   console.log('✓ Test 25: PayRam Crypto Gateway Checkout, HMAC Webhook Settlement & Polling verified');
+  passed++;
+
+  // 26. Custom Request Creator Isolation, Security Hardening & SEO Regression Suite
+  const creatorsLookupRes = await request('GET', '/api/creators');
+  assert.strictEqual(creatorsLookupRes.status, 200);
+  const lunaProfile = creatorsLookupRes.data.creators.find((c) => c.handle === 'luna-rae');
+  const ellieProfile = creatorsLookupRes.data.creators.find((c) => c.handle === 'ellie');
+  assert.ok(lunaProfile && ellieProfile, 'Seeded Luna Rae and Ellie creators must exist');
+
+  const suffix = Date.now();
+  const lunaCustomRes = await request(
+    'POST',
+    '/api/custom-requests',
+    {
+      creatorHandle: 'luna-rae',
+      title: `Scoped Luna Request ${suffix}`,
+      description: 'Strictly for Luna Rae only',
+      price: 45,
+      paid: false,
+    },
+    newSubAuth
+  );
+  assert.strictEqual(lunaCustomRes.status, 200);
+  const lunaReqId = lunaCustomRes.data.request.id;
+
+  const ellieCustomRes = await request(
+    'POST',
+    '/api/custom-requests',
+    {
+      creatorHandle: 'ellie',
+      title: `Scoped Ellie Request ${suffix}`,
+      description: 'Strictly for Ellie only',
+      price: 55,
+      paid: false,
+    },
+    newSubAuth
+  );
+  assert.strictEqual(ellieCustomRes.status, 200);
+  const ellieReqId = ellieCustomRes.data.request.id;
+  assert.notStrictEqual(lunaReqId, ellieReqId, 'Distinct custom requests must receive unique IDs');
+
+  // Subscriber chat thread filtering by creatorId must isolate per-creator orders
+  const subLunaThread = await request('GET', '/api/custom-requests?creatorId=luna-rae', null, newSubAuth);
+  assert.strictEqual(subLunaThread.status, 200);
+  assert.ok(subLunaThread.data.requests.some((r) => r.id === lunaReqId), 'Luna thread must include Luna request');
+  assert.ok(!subLunaThread.data.requests.some((r) => r.id === ellieReqId), 'Luna thread must NOT leak Ellie request');
+  assert.ok(
+    subLunaThread.data.requests.every((r) => r.creatorId === lunaProfile.id),
+    'All requests in Luna chat filter must belong to Luna'
+  );
+
+  const subEllieThread = await request('GET', '/api/custom-requests?creatorId=ellie', null, newSubAuth);
+  assert.strictEqual(subEllieThread.status, 200);
+  assert.ok(subEllieThread.data.requests.some((r) => r.id === ellieReqId), 'Ellie thread must include Ellie request');
+  assert.ok(!subEllieThread.data.requests.some((r) => r.id === lunaReqId), 'Ellie thread must NOT leak Luna request');
+  assert.ok(
+    subEllieThread.data.requests.every((r) => r.creatorId === ellieProfile.id),
+    'All requests in Ellie chat filter must belong to Ellie'
+  );
+
+  // Creator Studio / Inbox view must strictly see only orders addressed to that creator
+  const lunaInbox = await request('GET', '/api/custom-requests', null, lunaAuth);
+  assert.strictEqual(lunaInbox.status, 200);
+  assert.ok(lunaInbox.data.requests.some((r) => r.id === lunaReqId));
+  assert.ok(!lunaInbox.data.requests.some((r) => r.id === ellieReqId));
+
+  const ellieInbox = await request('GET', '/api/custom-requests', null, ellieAuth);
+  assert.strictEqual(ellieInbox.status, 200);
+  assert.ok(ellieInbox.data.requests.some((r) => r.id === ellieReqId));
+  assert.ok(!ellieInbox.data.requests.some((r) => r.id === lunaReqId));
+
+  // Creator-as-fan chat scoping & self-request block
+  const c2cRes = await request(
+    'POST',
+    '/api/custom-requests',
+    {
+      creatorHandle: 'ellie',
+      title: `Creator To Creator Req ${suffix}`,
+      price: 30,
+      paid: false,
+    },
+    lunaAuth
+  );
+  assert.strictEqual(c2cRes.status, 200);
+  const c2cReqId = c2cRes.data.request.id;
+
+  const lunaAsFanEllieThread = await request('GET', '/api/custom-requests?creatorId=ellie', null, lunaAuth);
+  assert.strictEqual(lunaAsFanEllieThread.status, 200);
+  assert.ok(
+    lunaAsFanEllieThread.data.requests.some((r) => r.id === c2cReqId),
+    'Creator chatting with another creator as fan must see their sent request'
+  );
+  const lunaInboxAfterC2c = await request('GET', '/api/custom-requests', null, lunaAuth);
+  assert.ok(
+    !lunaInboxAfterC2c.data.requests.some((r) => r.id === c2cReqId),
+    'Creator Studio inbox must NOT include outbound fan requests sent to another creator'
+  );
+
+  const selfReqRes = await request(
+    'POST',
+    '/api/custom-requests',
+    {
+      creatorHandle: 'luna-rae',
+      title: 'Invalid Self Request',
+      price: 25,
+    },
+    lunaAuth
+  );
+  assert.strictEqual(selfReqRes.status, 400, 'Creator must be blocked from sending a custom request to self');
+
+  // Admin status-only PATCH must never return passwordHash
+  const statusPatchRes = await request('PATCH', '/api/admin/users', { userId: newSubId, status: 'SUSPENDED' }, adminAuth);
+  assert.strictEqual(statusPatchRes.status, 200);
+  assert.ok(!('passwordHash' in statusPatchRes.data.user), 'Admin user PATCH must sanitize passwordHash');
+  await request('PATCH', '/api/admin/users', { userId: newSubId, status: 'ACTIVE' }, adminAuth);
+
+  // Subscription checkout must ignore client-tampered price and bill creator canonical monthlyPrice
+  const tamperedSubRes = await request(
+    'POST',
+    '/api/subscriptions/checkout',
+    { creatorId: lunaProfile.id, amount: 0.01 },
+    newSubAuth
+  );
+  assert.strictEqual(tamperedSubRes.status, 200);
+  const expectedPrice = Number(Number(lunaProfile.monthlyPrice).toFixed(2));
+  assert.strictEqual(
+    tamperedSubRes.data.transaction.grossAmount,
+    expectedPrice,
+    'Subscription checkout must enforce canonical monthlyPrice instead of client amount'
+  );
+
+  // SVG upload must be rejected (stored XSS protection)
+  const boundary = `----MirageTestSvg${suffix}`;
+  const svgMultipart =
+    `--${boundary}\r\n` +
+    `Content-Disposition: form-data; name="file"; filename="xss.svg"\r\n` +
+    `Content-Type: image/svg+xml\r\n\r\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>\r\n` +
+    `--${boundary}--\r\n`;
+  const svgUploadRes = await request('POST', '/api/upload', svgMultipart, {
+    ...newSubAuth,
+    'Content-Type': `multipart/form-data; boundary=${boundary}`,
+  });
+  assert.strictEqual(svgUploadRes.status, 400, 'SVG file upload must be rejected with 400');
+
+  console.log('✓ Test 26: Custom request scoping, user sanitization, canonical checkout pricing & SVG XSS block verified');
   passed++;
 
   console.log('\n================================================================');

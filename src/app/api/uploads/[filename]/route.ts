@@ -45,9 +45,10 @@ export async function GET(
     if (range) {
       const parts = range.replace(/bytes=/, '').split('-');
       const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+      const requestedEnd = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+      const end = Number.isNaN(requestedEnd) ? totalSize - 1 : Math.min(requestedEnd, totalSize - 1);
 
-      if (isNaN(start) || start >= totalSize || end >= totalSize || start > end) {
+      if (isNaN(start) || start < 0 || start >= totalSize || end < start) {
         return new NextResponse(null, {
           status: 416,
           headers: { 'Content-Range': `bytes */${totalSize}` },

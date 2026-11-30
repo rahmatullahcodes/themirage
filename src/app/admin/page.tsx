@@ -257,14 +257,16 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ postId, status: newStatus }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setCatalogItems(prev =>
           prev.map(item => (item.id === postId ? { ...item, status: newStatus } : item))
         );
         showToast(`Catalog item updated to ${newStatus}`);
+      } else {
+        showToast(data?.message || 'Failed to update post status');
       }
     } catch (e) {
-      console.error('Failed to change status:', e);
+      showToast('Failed to change post status');
     }
   };
 
@@ -326,7 +328,7 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ creatorId, action: 'TOGGLE_VERIFY' }),
       });
       const data = await res.json();
-      if (data.success && data.creator) {
+      if (res.ok && data.success && data.creator) {
         setCreators(prev =>
           prev.map(c => (c.id === creatorId ? { ...c, isVerified: data.creator.isVerified } : c))
         );
@@ -335,9 +337,11 @@ export default function AdminPanelPage() {
             ? `Verified badge granted to ${data.creator.name}`
             : `Verified badge revoked for ${data.creator.name}`
         );
+      } else {
+        showToast(data?.message || 'Failed to update creator verification');
       }
     } catch (e) {
-      console.error('Failed to toggle creator verification:', e);
+      showToast('Failed to update creator verification');
     }
   };
 
@@ -624,14 +628,17 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ userId, status: nextStatus }),
       });
       const data = await res.json();
-      if (data.success && data.user) {
+      if (res.ok && data.success && data.user) {
         setUsers(prev =>
           prev.map(u => (u.id === userId ? { ...u, status: data.user.status } : u))
         );
         showToast(`Account ${target.name} updated to ${nextStatus}`);
+        loadAdminOverview();
+      } else {
+        showToast(data?.message || 'Failed to update user status');
       }
     } catch (e) {
-      console.error('Failed to update user status:', e);
+      showToast('Failed to update user status');
     }
   };
 
@@ -685,12 +692,14 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ txId }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         showToast(`Refund processed for transaction ${txId}. Platform metrics updated.`);
         loadAdminOverview();
+      } else {
+        showToast(data?.message || 'Failed to issue refund');
       }
     } catch (e) {
-      console.error('Failed to refund transaction:', e);
+      showToast('Failed to issue refund');
     }
   };
 
@@ -701,10 +710,12 @@ export default function AdminPanelPage() {
         headers: authHeaders(),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setTransactions(prev => prev.filter(t => t.id !== txId));
         showToast('Transaction record deleted');
         loadAdminOverview();
+      } else {
+        showToast(data?.message || 'Failed to delete transaction');
       }
     } catch (err) {
       showToast('Failed to delete transaction');
@@ -719,7 +730,7 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ reportId, status, postAction }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setReports(prev => prev.map(r => (r.id === reportId ? { ...r, status } : r)));
         if (postAction) fetchCatalog();
         showToast(
@@ -727,9 +738,11 @@ export default function AdminPanelPage() {
             ? `Report resolved & violating post taken down`
             : `Report dismissed & post approved`
         );
+      } else {
+        showToast(data?.message || 'Failed to update moderation report');
       }
     } catch (e) {
-      console.error('Failed to update report:', e);
+      showToast('Failed to update moderation report');
     }
   };
 
@@ -740,10 +753,12 @@ export default function AdminPanelPage() {
         headers: authHeaders(),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setReports(prev => prev.filter(r => r.id !== reportId));
         showToast('Moderation report deleted');
         loadAdminOverview();
+      } else {
+        showToast(data?.message || 'Failed to delete report');
       }
     } catch (err) {
       showToast('Failed to delete report');
@@ -863,13 +878,15 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ creatorCommissionPercent: creatorCommission }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 2500);
         showToast(`Commission split updated to ${creatorCommission}% / ${platformCommission}%`);
+      } else {
+        showToast(data?.message || 'Commission must be between 50% and 95%');
       }
     } catch (e) {
-      console.error('Failed to save settings:', e);
+      showToast('Failed to save commission settings');
     }
   };
 
@@ -978,6 +995,7 @@ export default function AdminPanelPage() {
         userAvatar={adminUser.avatar}
         badges={{
           creators: String(creators.length),
+          catalog: String(catalogItems.length || 'PPV'),
           users: String(users.length),
           orders: String(customOrders.length),
           transactions: `${creatorCommission}/${platformCommission}`,
@@ -3148,7 +3166,6 @@ export default function AdminPanelPage() {
                 >
                   <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
                   <option value="AWAITING_DELIVERY">AWAITING_DELIVERY</option>
-                  <option value="PAID">PAID</option>
                   <option value="DELIVERED">DELIVERED</option>
                   <option value="CANCELLED">CANCELLED</option>
                 </select>

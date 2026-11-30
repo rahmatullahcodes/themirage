@@ -15,7 +15,9 @@ function CheckoutStatusContent() {
     searchParams?.get('reference_id') ||
     ''
   ).trim();
-  const redirectTarget = searchParams?.get('redirect') || '/dashboard';
+  const rawRedirect = searchParams?.get('redirect') || '/dashboard';
+  const redirectTarget =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/dashboard';
 
   const [status, setStatus] = useState<'LOADING' | 'OPEN' | 'PARTIALLY_FILLED' | 'FILLED' | 'OVER_FILLED' | 'CANCELLED' | 'EXPIRED' | 'ERROR'>('LOADING');
   const [message, setMessage] = useState('Checking your PayRam crypto invoice status...');

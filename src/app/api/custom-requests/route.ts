@@ -10,6 +10,7 @@ import {
   updateCustomRequest,
   deleteCustomRequest,
   isCreatorSuspended,
+  resolveCreatorId,
   createPendingPayment,
   attachPayramReferenceToPendingPayment,
   updatePendingPaymentStatus,
@@ -25,31 +26,50 @@ export async function GET(req: NextRequest) {
 
     const session = auth.user;
     const searchParams = req.nextUrl?.searchParams || new URL(req.url, 'http://localhost:3000').searchParams;
+    const creatorIdParam = searchParams.get('creatorId') || undefined;
+    const customerIdParam = searchParams.get('customerId') || undefined;
 
     if (session.role === 'CREATOR') {
       const ownCreator = findCreatorByUserId(session.userId);
       if (!ownCreator) {
-        // User is marked CREATOR but has no creator record — return empty
-        return NextResponse.json({ success: true, count: 0, requests: [] });
+        // Creator role without profile record — only return requests they personally sent as a customer
+        const ownRequests = getCustomRequests({
+          customerId: session.userId,
+          creatorId: creatorIdParam,
+        });
+        return NextResponse.json({ success: true, count: ownRequests.length, requests: ownRequests });
       }
       const ownCreatorId = ownCreator.id;
-      const customerIdParam = searchParams.get('customerId') || undefined;
-      // Always filter by this creator's own ID regardless of query params
-      // so a creator can never see another creator's orders
-      let requests = getCustomRequests({ customerId: customerIdParam }).filter(
-        (r) => r.creatorId === ownCreatorId
-      );
+      const resolvedParam = creatorIdParam ? resolveCreatorId(creatorIdParam) : '';
+      const isViewingOtherCreatorAsFan = Boolean(creatorIdParam && resolvedParam && resolvedParam !== ownCreatorId);
+
+      if (isViewingOtherCreatorAsFan) {
+        // Creator chatting with another creator in fan mode: scope strictly to their own sent requests to that creator
+        const fanRequests = getCustomRequests({
+          customerId: session.userId,
+          creatorId: creatorIdParam,
+        });
+        return NextResponse.json({ success: true, count: fanRequests.length, requests: fanRequests });
+      }
+
+      // Creator Studio / Creator Fan Inbox: return strictly orders belonging to this creator
+      const requests = getCustomRequests({
+        creatorId: ownCreatorId,
+        customerId: customerIdParam,
+      });
       return NextResponse.json({ success: true, count: requests.length, requests });
     }
 
     if (session.role === 'ADMIN') {
-      const creatorId = searchParams.get('creatorId') || undefined;
-      const customerId = searchParams.get('customerId') || undefined;
-      const requests = getCustomRequests({ creatorId, customerId });
+      const requests = getCustomRequests({ creatorId: creatorIdParam, customerId: customerIdParam });
       return NextResponse.json({ success: true, count: requests.length, requests });
     }
 
-    const requests = getCustomRequests({ customerId: session.userId });
+    // Subscribers strictly see only their own requests, filtered by target creator when specified
+    const requests = getCustomRequests({
+      customerId: session.userId,
+      creatorId: creatorIdParam,
+    });
     return NextResponse.json({ success: true, count: requests.length, requests });
   } catch (error: any) {
     return NextResponse.json(
@@ -102,6 +122,12 @@ export async function POST(req: NextRequest) {
       isCreatorSendingOffer || (session.role === 'ADMIN' && bodyCustomerId)
         ? String(bodyCustomerId)
         : session.userId;
+    if (ownCreator && targetCustomerId === session.userId && resolveCreatorId(String(targetCreator)) === ownCreator.id) {
+      return NextResponse.json(
+        { success: false, message: 'Creators cannot submit a custom request to themselves.' },
+        { status: 400 }
+      );
+    }
     const customerRecord = findUserById(targetCustomerId);
     const senderRecord = findUserById(session.userId);
 
@@ -220,7 +246,8 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
       }
       const { title, description, price, status } = body || {};
-      const result = updateCustomRequest(requestId, { title, description, price, status });
+      const normalizedStatus = status === 'PAID' ? 'AWAITING_DELIVERY' : status;
+      const result = updateCustomRequest(requestId, { title, description, price, status: normalizedStatus });
       if (!result.success) {
         return NextResponse.json({ success: false, message: result.error }, { status: 400 });
       }

@@ -1,8 +1,10 @@
 User-agent: *
+Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /creator-studio
+Disallow: /dashboard
 Disallow: /chat
-Disallow: /settings
+Disallow: /checkout
 
 Sitemap: https://themirage.world/sitemap.xml

@@ -322,11 +322,33 @@ function CreatorProfileContent() {
     );
   };
 
-  const handlePurchaseSuccess = (purchasedItem: any) => {
+  const handlePurchaseSuccess = async (purchasedItem: any) => {
+    const targetPostId = purchasedItem?.postId;
+    if (!targetPostId) return;
+
+    let unlockedMediaUrl = purchasedItem?.accessUrl || '';
+    try {
+      const mediaRes = await fetch(`/api/media/${encodeURIComponent(targetPostId)}`, {
+        headers: getAuthHeaders(),
+        cache: 'no-store',
+      });
+      if (mediaRes.ok) {
+        const mediaJson = await mediaRes.json();
+        if (mediaJson?.authorized && mediaJson?.mediaUrl) {
+          unlockedMediaUrl = mediaJson.mediaUrl;
+        }
+      }
+    } catch {}
+
     setPosts(prev =>
       prev.map(p => {
-        if (p.id === purchasedItem.postId) {
-          return { ...p, isLocked: false, hasPurchased: true };
+        if (p.id === targetPostId) {
+          return {
+            ...p,
+            mediaUrl: unlockedMediaUrl || p.mediaUrl || p.thumbnailUrl || '',
+            isLocked: false,
+            hasPurchased: true,
+          };
         }
         return p;
       })
@@ -719,12 +741,13 @@ function CreatorProfileContent() {
             </div>
           </div>
 
-          {/* Subsection 1: 3 Photo Previews */}
+          {/* Subsection 1: Photo Previews */}
+          {photoPreviews.length > 0 && (
           <div className="mb-8">
             <div className="flex items-center gap-2 mb-3.5">
               <ImageIcon className="w-4 h-4 text-[#d4af37]" />
               <h3 className="text-xs uppercase tracking-wider font-bold text-white">
-                Photo Previews ({photoPreviews.length} Photos)
+                Photo Previews ({photoPreviews.length} {photoPreviews.length === 1 ? 'Photo' : 'Photos'})
               </h3>
             </div>
 
@@ -769,13 +792,15 @@ function CreatorProfileContent() {
               ))}
             </div>
           </div>
+          )}
 
-          {/* Subsection 2: 2 Video Previews */}
+          {/* Subsection 2: Video Previews */}
+          {videoPreviews.length > 0 && (
           <div className="mb-8">
             <div className="flex items-center gap-2 mb-3.5">
               <Video className="w-4 h-4 text-[#d4af37]" />
               <h3 className="text-xs uppercase tracking-wider font-bold text-white">
-                Video Previews ({videoPreviews.length} Clips)
+                Video Previews ({videoPreviews.length} {videoPreviews.length === 1 ? 'Clip' : 'Clips'})
               </h3>
             </div>
 
@@ -826,6 +851,13 @@ function CreatorProfileContent() {
               ))}
             </div>
           </div>
+          )}
+
+          {photoPreviews.length === 0 && videoPreviews.length === 0 && (
+            <div className="mb-8 p-6 rounded-2xl bg-[#13131c] border border-[#242436] text-center text-xs text-[#8c8c9e]">
+              {creator.name} hasn&apos;t added free public previews yet. Subscribe below to unlock exclusive feed posts &amp; direct chat.
+            </div>
+          )}
 
           {/* ========================================================
               DEDICATED LUXURY SUBSCRIBE CTA BANNER (Section 6 Requirement)
@@ -852,10 +884,10 @@ function CreatorProfileContent() {
             <div className="flex flex-col items-center gap-2 w-full md:w-auto flex-shrink-0">
               <button
                 type="button"
-                onClick={() => setShowSubscribeModal(true)}
+                onClick={handleSubscribedPortalRedirect}
                 className="w-full sm:w-auto px-9 py-3.5 rounded-full gold-button text-xs sm:text-sm font-bold shadow-gold-md hover:scale-105 transition-all text-center tracking-wide cursor-pointer"
               >
-                Subscribe Now — ${creator.monthlyPrice.toFixed(2)}/mo
+                {isSubscribed ? 'Manage Subscription' : `Subscribe Now — $${creator.monthlyPrice.toFixed(2)}/mo`}
               </button>
               <span className="text-[10px] text-[#717182]">Instant unlock • Secure encryption</span>
             </div>

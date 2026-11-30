@@ -152,7 +152,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      user: result.user,
+      user: result.user ? sanitizeUserRecord(result.user) : undefined,
     });
   } catch (error: any) {
     return NextResponse.json(

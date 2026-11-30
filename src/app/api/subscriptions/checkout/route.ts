@@ -30,28 +30,40 @@ export async function POST(req: Request) {
     }
 
     const { creatorId, amount, currency, network } = body || {};
-    const numericAmount = parseFloat(amount);
 
-    if (!creatorId || !Number.isFinite(numericAmount) || numericAmount <= 0) {
-      return NextResponse.json({ error: 'Valid creatorId and positive amount are required' }, { status: 400 });
+    if (!creatorId) {
+      return NextResponse.json({ error: 'Valid creatorId is required' }, { status: 400 });
     }
 
     const resolvedCreatorId = resolveCreatorId(String(creatorId));
-    if (isCreatorSuspended(resolvedCreatorId)) {
+    const targetCreator = listAllCreators({ includeSuspended: true }).find(
+      (c) => c.id === resolvedCreatorId || c.handle.toLowerCase() === String(creatorId).replace(/^@/, '').toLowerCase()
+    );
+    if (!targetCreator) {
+      return NextResponse.json({ error: 'Creator not found.' }, { status: 404 });
+    }
+    if (isCreatorSuspended(resolvedCreatorId) || targetCreator.status === 'SUSPENDED') {
       return NextResponse.json({ error: 'This creator account is currently suspended.' }, { status: 400 });
     }
-    const creatorName = getCreatorNameById(resolvedCreatorId);
+
+    const parsedAmount = parseFloat(amount);
+    const numericAmount =
+      Number(targetCreator.monthlyPrice) > 0
+        ? Number(Number(targetCreator.monthlyPrice).toFixed(2))
+        : Number.isFinite(parsedAmount) && parsedAmount > 0
+        ? Number(parsedAmount.toFixed(2))
+        : 9.99;
+    const creatorName = targetCreator.name || getCreatorNameById(resolvedCreatorId);
 
     if (isPayramActive()) {
       const dbUser = findUserById(user.userId);
-      const targetCreator = listAllCreators({ handle: resolvedCreatorId })[0];
       const pending = createPendingPayment({
         type: 'SUBSCRIPTION',
         userId: user.userId,
         userName: dbUser?.name || user.username || 'Subscriber',
         userEmail: dbUser?.email || user.email,
         creatorId: resolvedCreatorId,
-        creatorHandle: targetCreator?.handle || resolvedCreatorId,
+        creatorHandle: targetCreator.handle || resolvedCreatorId,
         amountInUSD: numericAmount,
       });
 
@@ -84,7 +96,7 @@ export async function POST(req: Request) {
     }
 
     // Record active subscription entitlement in contentStore so subscriber-only media unlocks on backend
-    const recordedSub = subscribeUserToCreator(user.userId, resolvedCreatorId);
+    const recordedSub = subscribeUserToCreator(user.userId, resolvedCreatorId, numericAmount);
     if (!recordedSub) {
       return NextResponse.json({ error: 'Creator account is unavailable or suspended.' }, { status: 400 });
     }
