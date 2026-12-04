@@ -357,6 +357,7 @@ async function runTests() {
       homeHead.includes('rel="canonical"') &&
       homeHead.includes('https://themirage.world') &&
       homeHead.includes('og:site_name') &&
+      homeHead.includes('23rhHhhlsp8EEuLqb0IYCamLCtlRhAr2jk7FZorjO3w') &&
       !/noindex/i.test(homeHead) &&
       homeHtmlRes.data.includes('/creator/'),
     'Homepage must expose The Mirage World title/canonical/schema/SSR creators without noindex in head'

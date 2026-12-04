@@ -29,6 +29,9 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
+  verification: {
+    google: '23rhHhhlsp8EEuLqb0IYCamLCtlRhAr2jk7FZorjO3w',
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '48x48' },
