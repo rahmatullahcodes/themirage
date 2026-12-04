@@ -10,6 +10,7 @@ import {
   updateCustomRequest,
   deleteCustomRequest,
   isCreatorSuspended,
+  listAllCreators,
   resolveCreatorId,
   createPendingPayment,
   attachPayramReferenceToPendingPayment,
@@ -85,7 +86,15 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
 
     const session = auth.user;
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: 'Invalid JSON request body' },
+        { status: 400 }
+      );
+    }
     const {
       customerId: bodyCustomerId,
       creatorHandle,
@@ -97,13 +106,33 @@ export async function POST(req: NextRequest) {
     } = body || {};
 
     const targetCreator = creatorHandle || creatorId;
-    if (!targetCreator || !title) {
+    if (!targetCreator || !title || !String(title).trim()) {
       return NextResponse.json(
         { success: false, message: 'creatorHandle and title are required' },
         { status: 400 }
       );
     }
-    if (isCreatorSuspended(String(targetCreator))) {
+
+    const parsedPrice = price === undefined ? 35 : Number(price);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 5) {
+      return NextResponse.json(
+        { success: false, message: 'Custom request price must be at least $5.00' },
+        { status: 400 }
+      );
+    }
+
+    const cleanTargetHandle = String(targetCreator).replace(/^@/, '').toLowerCase();
+    const resolvedCreatorId = resolveCreatorId(String(targetCreator));
+    const creatorExists = listAllCreators({ includeSuspended: true }).find(
+      (c) => c.id === resolvedCreatorId || c.handle.toLowerCase() === cleanTargetHandle
+    );
+    if (!creatorExists) {
+      return NextResponse.json(
+        { success: false, message: 'Target creator not found.' },
+        { status: 404 }
+      );
+    }
+    if (isCreatorSuspended(String(targetCreator)) || creatorExists.status === 'SUSPENDED') {
       return NextResponse.json(
         { success: false, message: 'This creator account is currently suspended.' },
         { status: 400 }
@@ -111,10 +140,9 @@ export async function POST(req: NextRequest) {
     }
 
     const ownCreator = session.role === 'CREATOR' ? findCreatorByUserId(session.userId) : undefined;
-    const targetHandleLower = String(targetCreator).replace(/^@/, '').toLowerCase();
     const isCreatorSendingOffer =
       Boolean(ownCreator) &&
-      (ownCreator?.id === targetCreator || ownCreator?.handle.toLowerCase() === targetHandleLower) &&
+      (ownCreator?.id === creatorExists.id || ownCreator?.handle.toLowerCase() === cleanTargetHandle) &&
       !paid &&
       Boolean(bodyCustomerId);
 
@@ -122,7 +150,7 @@ export async function POST(req: NextRequest) {
       isCreatorSendingOffer || (session.role === 'ADMIN' && bodyCustomerId)
         ? String(bodyCustomerId)
         : session.userId;
-    if (ownCreator && targetCustomerId === session.userId && resolveCreatorId(String(targetCreator)) === ownCreator.id) {
+    if (ownCreator && targetCustomerId === session.userId && creatorExists.id === ownCreator.id) {
       return NextResponse.json(
         { success: false, message: 'Creators cannot submit a custom request to themselves.' },
         { status: 400 }
@@ -130,17 +158,58 @@ export async function POST(req: NextRequest) {
     }
     const customerRecord = findUserById(targetCustomerId);
     const senderRecord = findUserById(session.userId);
+    const shouldRequirePayramCheckout = Boolean(paid) && session.role !== 'ADMIN' && isPayramActive();
 
     const request = createCustomRequest({
       customerId: targetCustomerId,
       customerName: customerRecord?.name || senderRecord?.name || session.username,
       customerHandle: customerRecord ? `@${customerRecord.username}` : `@${session.username}`,
-      creatorIdOrHandle: targetCreator,
-      title,
+      creatorIdOrHandle: creatorExists.id,
+      title: String(title).trim(),
       description,
-      price: Number(price) || 35,
-      paid: Boolean(paid),
+      price: Number(parsedPrice.toFixed(2)),
+      paid: shouldRequirePayramCheckout ? false : Boolean(paid),
     });
+
+    if (shouldRequirePayramCheckout) {
+      const pending = createPendingPayment({
+        type: 'CUSTOM_CONTENT',
+        userId: targetCustomerId,
+        userName: request.customerName,
+        userEmail: customerRecord?.email || session.email,
+        creatorId: request.creatorId,
+        creatorHandle: request.creatorHandle,
+        customRequestId: request.id,
+        amountInUSD: request.price,
+      });
+
+      try {
+        const checkout = await createPayramCheckoutSession({
+          customerEmail: pending.userEmail,
+          customerId: pending.userId,
+          amountInUSD: pending.amountInUSD,
+          invoiceId: pending.invoiceId,
+        });
+        attachPayramReferenceToPendingPayment(pending.id, checkout.referenceId, checkout.checkoutUrl);
+        return NextResponse.json({
+          success: true,
+          gateway: 'PAYRAM',
+          requiresRedirect: true,
+          checkoutUrl: checkout.checkoutUrl,
+          referenceId: checkout.referenceId,
+          invoiceId: pending.invoiceId,
+          status: 'OPEN',
+          request,
+        });
+      } catch (err: any) {
+        updatePendingPaymentStatus(pending.id, 'CANCELLED');
+        deleteCustomRequest(request.id);
+        return NextResponse.json(
+          { success: false, message: err?.message || 'Failed to create PayRam custom request checkout' },
+          { status: 502 }
+        );
+      }
+    }
 
     return NextResponse.json({ success: true, request });
   } catch (error: any) {
@@ -157,7 +226,12 @@ export async function PATCH(req: NextRequest) {
     if (!auth.ok) return auth.response;
 
     const session = auth.user;
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ success: false, message: 'Invalid JSON request body' }, { status: 400 });
+    }
     const { requestId, action, deliveredMediaUrl } = body || {};
 
     if (!requestId || !action) {
@@ -246,8 +320,19 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
       }
       const { title, description, price, status } = body || {};
+      if (price !== undefined && (!Number.isFinite(Number(price)) || Number(price) < 5)) {
+        return NextResponse.json(
+          { success: false, message: 'Custom order price must be at least $5.00' },
+          { status: 400 }
+        );
+      }
       const normalizedStatus = status === 'PAID' ? 'AWAITING_DELIVERY' : status;
-      const result = updateCustomRequest(requestId, { title, description, price, status: normalizedStatus });
+      const result = updateCustomRequest(requestId, {
+        title,
+        description,
+        price: price !== undefined ? Number(Number(price).toFixed(2)) : undefined,
+        status: normalizedStatus,
+      });
       if (!result.success) {
         return NextResponse.json({ success: false, message: result.error }, { status: 400 });
       }

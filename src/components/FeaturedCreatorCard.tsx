@@ -80,6 +80,10 @@ export default function FeaturedCreatorCard({
               if (res.status === 401) {
                 setLiked(!nextState);
                 router.push(`/login?redirect=${encodeURIComponent(profileUrl)}`);
+              } else if (!res.ok) {
+                setLiked(!nextState);
+              } else if (!res.ok) {
+                setLiked(!nextState);
               }
             } catch {
               setLiked(!nextState);
@@ -121,7 +125,7 @@ export default function FeaturedCreatorCard({
 
         <div>
           <div className="text-sm font-semibold text-white mb-2.5">
-            <span className="text-[#f5d77f] font-bold">${price.toFixed(2)}</span>
+            <span className="text-[#f5d77f] font-bold">${Number(price || 0).toFixed(2)}</span>
             <span className="text-[#848496] text-xs font-normal"> / month</span>
           </div>
 

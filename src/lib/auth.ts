@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { findUserById } from './contentStore';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'the_mirage_super_secret_jwt_key_2026_luxury_black_gold';
 export const SESSION_COOKIE_NAME = 'mirage_token';
@@ -100,8 +101,8 @@ export function requireSession(
   req: Request,
   allowedRoles?: Array<TokenPayload['role']>
 ): { ok: true; user: TokenPayload } | { ok: false; response: NextResponse } {
-  const user = getSessionUser(req);
-  if (!user) {
+  const tokenUser = getSessionUser(req);
+  if (!tokenUser) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -110,7 +111,35 @@ export function requireSession(
       ),
     };
   }
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+
+  const dbUser = findUserById(tokenUser.userId);
+  if (!dbUser) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { success: false, error: 'Unauthorized. Account no longer exists.' },
+        { status: 401 }
+      ),
+    };
+  }
+  if (dbUser.status === 'SUSPENDED') {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { success: false, error: 'This account has been suspended by administration.' },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const verifiedUser: TokenPayload = {
+    userId: dbUser.id,
+    email: dbUser.email,
+    role: dbUser.role,
+    username: dbUser.username,
+  };
+
+  if (allowedRoles && !allowedRoles.includes(verifiedUser.role)) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -119,5 +148,5 @@ export function requireSession(
       ),
     };
   }
-  return { ok: true, user };
+  return { ok: true, user: verifiedUser };
 }

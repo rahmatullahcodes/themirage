@@ -23,6 +23,7 @@ function CheckoutStatusContent() {
   const [message, setMessage] = useState('Checking your PayRam crypto invoice status...');
   const [payment, setPayment] = useState<any>(null);
   const [checking, setChecking] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
 
   const checkStatus = async () => {
     if (!referenceId) {
@@ -31,15 +32,21 @@ function CheckoutStatusContent() {
       return;
     }
     setChecking(true);
+    setAuthRequired(false);
     try {
       const res = await fetch(`/api/payments/payram/status?referenceId=${encodeURIComponent(referenceId)}`, {
         headers: getAuthHeaders(),
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus('ERROR');
-        setMessage(data?.message || 'Unable to inspect payment invoice.');
+        if (res.status === 401) {
+          setAuthRequired(true);
+          setMessage('Please log in to verify and unlock your crypto payment.');
+        } else {
+          setMessage(data?.message || 'Unable to inspect payment invoice.');
+        }
         return;
       }
       setPayment(data.payment);
@@ -115,7 +122,15 @@ function CheckoutStatusContent() {
         )}
 
         <div className="flex flex-col gap-2.5">
-          {isDone ? (
+          {authRequired ? (
+            <Link
+              href={`/login?redirect=${encodeURIComponent(`/checkout/status?ref=${referenceId}`)}`}
+              className="w-full py-3 rounded-xl gold-button text-xs font-bold shadow-gold-sm flex items-center justify-center gap-1.5"
+            >
+              Sign In to Verify Payment
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          ) : isDone ? (
             <button
               type="button"
               onClick={() => router.push(redirectTarget)}

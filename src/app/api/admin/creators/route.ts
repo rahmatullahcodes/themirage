@@ -142,7 +142,10 @@ export async function PATCH(req: NextRequest) {
         status,
       });
       if (!result.success) {
-        return NextResponse.json({ success: false, message: result.error || 'Creator not found' }, { status: 400 });
+        return NextResponse.json(
+          { success: false, message: result.error || 'Creator not found' },
+          { status: result.error === 'Creator not found' ? 404 : 400 }
+        );
       }
       return NextResponse.json({ success: true, creator: result.creator });
     }

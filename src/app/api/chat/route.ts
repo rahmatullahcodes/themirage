@@ -5,6 +5,8 @@ import {
   getChatMessagesForThread,
   addChatMessage,
   getChatConversationsForUser,
+  isCreatorSuspended,
+  listAllCreators,
 } from '@/lib/contentStore';
 
 export const dynamic = 'force-dynamic';
@@ -83,7 +85,12 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
 
     const session = auth.user;
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ success: false, message: 'Invalid JSON request body' }, { status: 400 });
+    }
     const {
       userId: bodyUserId,
       creator,
@@ -94,11 +101,31 @@ export async function POST(req: NextRequest) {
       customRequestId,
     } = body || {};
 
-    if (!creator || (!text && !mediaUrl)) {
+    const cleanText = typeof text === 'string' ? text.trim() : '';
+    const cleanMediaUrl = typeof mediaUrl === 'string' ? mediaUrl.trim() : '';
+    if (!creator || (!cleanText && !cleanMediaUrl)) {
       return NextResponse.json({ success: false, message: 'creator and message text or media are required' }, { status: 400 });
     }
 
     const cleanCreatorHandle = String(creator).replace(/^@/, '').toLowerCase();
+    const targetCreatorRecord = listAllCreators({ includeSuspended: true }).find(
+      (c) => c.handle.toLowerCase() === cleanCreatorHandle
+    );
+    if (!targetCreatorRecord) {
+      return NextResponse.json({ success: false, message: 'Creator conversation not found' }, { status: 404 });
+    }
+    if (isCreatorSuspended(cleanCreatorHandle)) {
+      return NextResponse.json({ success: false, message: 'This creator account is currently suspended.' }, { status: 403 });
+    }
+    const creatorRecord = listAllCreators({ includeSuspended: true }).find(
+      (c) => c.handle.toLowerCase() === cleanCreatorHandle
+    );
+    if (!creatorRecord) {
+      return NextResponse.json({ success: false, message: 'Creator conversation not found' }, { status: 404 });
+    }
+    if (isCreatorSuspended(cleanCreatorHandle) || creatorRecord.status === 'SUSPENDED') {
+      return NextResponse.json({ success: false, message: 'This creator account is currently suspended.' }, { status: 403 });
+    }
 
     if (sender === 'creator') {
       if (session.role !== 'CREATOR') {
@@ -123,8 +150,8 @@ export async function POST(req: NextRequest) {
         userId: String(bodyUserId),
         creatorHandle: ownHandle,
         sender: 'creator',
-        text: text || (mediaType === 'VIDEO' ? 'Sent a video attachment' : 'Sent an image attachment'),
-        mediaUrl,
+        text: cleanText || (mediaType === 'VIDEO' ? 'Sent a video attachment' : 'Sent an image attachment'),
+        mediaUrl: cleanMediaUrl || undefined,
         mediaType,
         customRequestId,
       });
@@ -135,8 +162,8 @@ export async function POST(req: NextRequest) {
       userId: session.userId,
       creatorHandle: cleanCreatorHandle,
       sender: 'user',
-      text: text || (mediaType === 'VIDEO' ? 'Sent a video attachment' : 'Sent an image attachment'),
-      mediaUrl,
+      text: cleanText || (mediaType === 'VIDEO' ? 'Sent a video attachment' : 'Sent an image attachment'),
+      mediaUrl: cleanMediaUrl || undefined,
       mediaType,
       customRequestId,
     });

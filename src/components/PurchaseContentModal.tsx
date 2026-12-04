@@ -69,7 +69,7 @@ export default function PurchaseContentModal({
         headers: getAuthHeaders(),
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data?.payment) {
         setPendingPayram((prev) => (prev ? { ...prev, status: data.payment.status } : prev));
         if (data.settled) {
@@ -134,7 +134,7 @@ export default function PurchaseContentModal({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.status === 401) {
         setIsAuthError(true);
@@ -215,7 +215,7 @@ export default function PurchaseContentModal({
               Awaiting PayRam Crypto Payment
             </div>
             <h3 className="text-lg font-serif font-bold text-white">
-              Unlock &quot;{content.title}&quot; (${content.price.toFixed(2)})
+              Unlock &quot;{content.title}&quot; (${Number(content.price || 0).toFixed(2)})
             </h3>
             <p className="text-xs text-[#94a3b8] leading-relaxed">
               Complete your crypto payment in PayRam (<span className="font-mono text-white">{pendingPayram.referenceId}</span>). Access unlocks automatically here once confirmed.
@@ -304,7 +304,7 @@ export default function PurchaseContentModal({
             <div className="p-4 rounded-xl bg-[#181824] border border-[#2b2b3d]">
               <div className="flex justify-between items-center text-xs text-[#9da3af]">
                 <span>Content Price (One-Time Unlock)</span>
-                <span className="text-lg font-bold text-white">${content.price.toFixed(2)}</span>
+                <span className="text-lg font-bold text-white">${Number(content.price || 0).toFixed(2)}</span>
               </div>
             </div>
 
@@ -347,7 +347,7 @@ export default function PurchaseContentModal({
                 ) : (
                   <>
                     <CreditCard className="w-4 h-4" />
-                    Unlock Now for ${content.price.toFixed(2)}
+                    Unlock Now for ${Number(content.price || 0).toFixed(2)}
                   </>
                 )}
               </button>

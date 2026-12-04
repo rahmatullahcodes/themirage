@@ -19,6 +19,7 @@ import {
   Users,
   Crown,
   ExternalLink,
+  AlertCircle,
 } from 'lucide-react';
 
 interface ChatMessage {
@@ -90,12 +91,21 @@ function ChatContent() {
   const [loadingThread, setLoadingThread] = useState(false);
   const [inputText, setInputText] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
+  const [paymentNotice, setPaymentNotice] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
   const [pendingPayramOffer, setPendingPayramOffer] = useState<{
     referenceId: string;
     checkoutUrl: string;
     requestId: string;
   } | null>(null);
+
+  const showNotice = useCallback((text: string, tone: 'success' | 'error' = 'success', durationMs = 4500) => {
+    setPaymentNotice({ text, tone });
+    if (durationMs > 0) {
+      setTimeout(() => {
+        setPaymentNotice((prev) => (prev?.text === text ? null : prev));
+      }, durationMs);
+    }
+  }, []);
 
   const [showCustomModal, setShowCustomModal] = useState(autoOpenCustom);
   const [customTitle, setCustomTitle] = useState('');
@@ -407,8 +417,8 @@ function ChatContent() {
           mediaType: payload.mediaType,
         }),
       });
-      const data = await res.json();
-      if (data?.success && data.message) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && data.message) {
         const saved = data.message;
         setMessages((prev) =>
           prev.some((m) => m.id === saved.id)
@@ -430,8 +440,12 @@ function ChatContent() {
           ...saved,
         });
         fetchConversations();
+      } else {
+        showNotice(data?.message || 'Failed to deliver message', 'error');
       }
-    } catch {}
+    } catch {
+      showNotice('Network error while sending message', 'error');
+    }
   };
 
   const handleUploadMediaAttachment = async (file: File) => {
@@ -440,7 +454,7 @@ function ChatContent() {
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch('/api/upload', { method: 'POST', headers: getAuthHeaders(), body: fd });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data?.success && data?.url) {
         await postChatPayload({
           text: data.mediaType === 'VIDEO' ? 'Sent a private video' : 'Sent a private photo',
@@ -448,12 +462,10 @@ function ChatContent() {
           mediaType: data.mediaType,
         });
       } else {
-        setPaymentNotice(data?.message || 'Failed to upload media attachment');
-        setTimeout(() => setPaymentNotice(null), 4000);
+        showNotice(data?.message || 'Failed to upload media attachment', 'error');
       }
     } catch {
-      setPaymentNotice('Failed to upload attachment');
-      setTimeout(() => setPaymentNotice(null), 4000);
+      showNotice('Failed to upload attachment', 'error');
     } finally {
       setUploadingMedia(false);
     }
@@ -465,21 +477,20 @@ function ChatContent() {
         headers: getAuthHeaders(),
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data?.settled) {
         setPendingPayramOffer(null);
         socketRef.current?.emit('custom_content_update', {
           conversationId: `${selectedThread.userId}:${selectedThread.creatorHandle}`,
         });
         fetchActiveThread(false);
-        setPaymentNotice('PayRam crypto payment confirmed! Custom order unlocked for creator delivery.');
-        setTimeout(() => setPaymentNotice(null), 5000);
+        showNotice('PayRam crypto payment confirmed! Custom order unlocked for creator delivery.', 'success', 5000);
       } else if (res.ok && (data?.payment?.status === 'CANCELLED' || data?.payment?.status === 'EXPIRED')) {
         setPendingPayramOffer(null);
-        setPaymentNotice('Crypto payment expired or was cancelled.');
+        showNotice('Crypto payment expired or was cancelled.', 'error', 5000);
       }
     } catch {}
-  }, [selectedThread.userId, selectedThread.creatorHandle, fetchActiveThread]);
+  }, [selectedThread.userId, selectedThread.creatorHandle, fetchActiveThread, showNotice]);
 
   useEffect(() => {
     if (!pendingPayramOffer?.referenceId) return;
@@ -496,9 +507,9 @@ function ChatContent() {
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ requestId: offerId, action: 'PAY' }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setPaymentNotice(data?.message || 'Payment initiation failed');
+        showNotice(data?.message || 'Payment initiation failed', 'error');
         return;
       }
       if (data.requiresRedirect && data.checkoutUrl && data.referenceId) {
@@ -508,22 +519,27 @@ function ChatContent() {
           requestId: offerId,
         });
         window.open(data.checkoutUrl, '_blank', 'noopener,noreferrer');
-        setPaymentNotice('PayRam checkout opened. Complete crypto payment — chat updates automatically once confirmed.');
+        showNotice('PayRam checkout opened. Complete crypto payment — chat updates automatically once confirmed.', 'success', 6000);
         return;
       }
       socketRef.current?.emit('custom_content_update', {
         conversationId: `${selectedThread.userId}:${selectedThread.creatorHandle}`,
       });
       fetchActiveThread(false);
-      setPaymentNotice('Payment verified! Order sent to Creator Studio for production & delivery.');
-      setTimeout(() => setPaymentNotice(null), 5000);
-    } catch {}
+      showNotice('Payment verified! Order sent to Creator Studio for production & delivery.', 'success', 5000);
+    } catch {
+      showNotice('Network error initiating custom payment.', 'error');
+    }
   };
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customTitle.trim()) return;
-    const numericPrice = parseFloat(customPrice) || 35.0;
+    const numericPrice = parseFloat(customPrice);
+    if (!Number.isFinite(numericPrice) || numericPrice < 5) {
+      showNotice('Custom request price must be at least $5.00', 'error');
+      return;
+    }
     const isCreatorSendingOffer = chatMode === 'creator';
 
     try {
@@ -549,21 +565,29 @@ function ChatContent() {
         });
         fetchActiveThread(false);
         fetchConversations();
-        setPaymentNotice(
-          isCreatorSendingOffer
-            ? 'Paid custom offer sent to subscriber in chat!'
-            : 'Custom request submitted & sent directly to Creator Studio!'
-        );
-        setTimeout(() => setPaymentNotice(null), 4000);
         setShowCustomModal(false);
         setCustomTitle('');
+        if (data.requiresRedirect && data.checkoutUrl && data.referenceId && data.request?.id) {
+          setPendingPayramOffer({
+            referenceId: data.referenceId,
+            checkoutUrl: data.checkoutUrl,
+            requestId: data.request.id,
+          });
+          window.open(data.checkoutUrl, '_blank', 'noopener,noreferrer');
+          showNotice('PayRam checkout opened. Complete crypto payment to send order to Creator Studio.', 'success', 6000);
+          return;
+        }
+        showNotice(
+          isCreatorSendingOffer
+            ? 'Paid custom offer sent to subscriber in chat!'
+            : 'Custom request submitted & sent directly to Creator Studio!',
+          'success'
+        );
       } else {
-        setPaymentNotice(data?.message || 'Unable to submit custom request.');
-        setTimeout(() => setPaymentNotice(null), 4500);
+        showNotice(data?.message || 'Unable to submit custom request.', 'error');
       }
     } catch {
-      setPaymentNotice('Network error submitting custom request.');
-      setTimeout(() => setPaymentNotice(null), 4500);
+      showNotice('Network error submitting custom request.', 'error');
     }
   };
 
@@ -814,7 +838,7 @@ function ChatContent() {
                           Custom Order
                         </span>
                         <span className="text-sm font-extrabold text-white">
-                          ${msg.offerDetails.price.toFixed(2)}
+                          ${Number(msg.offerDetails.price || 0).toFixed(2)}
                         </span>
                       </div>
 
@@ -829,7 +853,7 @@ function ChatContent() {
                               className="w-full py-2 rounded-lg gold-button text-xs font-bold shadow-gold-sm flex items-center justify-center gap-1.5"
                             >
                               <CreditCard className="w-3.5 h-3.5" />
-                              Pay & Unlock Request (${msg.offerDetails.price.toFixed(2)})
+                              Pay & Unlock Request (${Number(msg.offerDetails.price || 0).toFixed(2)})
                             </button>
                           ) : (
                             <span className="text-[11px] text-[#f5d77f]">Awaiting subscriber payment</span>
@@ -918,15 +942,25 @@ function ChatContent() {
         )}
 
         {paymentNotice && (
-          <div className="mx-4 sm:mx-6 mt-2 p-3 rounded-xl bg-green-950/60 border border-green-500/40 text-xs text-green-300 flex items-center justify-between shadow-lg">
+          <div
+            className={`mx-4 sm:mx-6 mt-2 p-3 rounded-xl text-xs flex items-center justify-between shadow-lg border ${
+              paymentNotice.tone === 'error'
+                ? 'bg-red-950/60 border-red-500/40 text-red-300'
+                : 'bg-green-950/60 border-green-500/40 text-green-300'
+            }`}
+          >
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />
-              {paymentNotice}
+              {paymentNotice.tone === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />
+              )}
+              {paymentNotice.text}
             </span>
             <button
               type="button"
               onClick={() => setPaymentNotice(null)}
-              className="text-green-400 hover:text-white p-1"
+              className={`${paymentNotice.tone === 'error' ? 'text-red-400' : 'text-green-400'} hover:text-white p-1`}
               aria-label="Dismiss notice"
             >
               <X className="w-3.5 h-3.5" />

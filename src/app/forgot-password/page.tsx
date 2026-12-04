@@ -7,21 +7,28 @@ import { Crown, Mail, ArrowRight, CheckCircle2, ArrowLeft } from 'lucide-react';
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     setLoading(true);
 
     try {
-      await fetch('/api/auth/forgot-password', {
+      const res = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || 'Please enter a valid registered email address.');
+        return;
+      }
       setSubmitted(true);
     } catch {
-      setSubmitted(true);
+      setError('Network error while sending reset link. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -63,6 +70,11 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 text-left">
+            {error && (
+              <div className="p-3 rounded-xl bg-red-950/50 border border-red-500/40 text-xs text-red-300">
+                {error}
+              </div>
+            )}
             <div>
               <label className="block text-xs font-semibold text-[#a0a0b2] mb-1.5">
                 Email Address

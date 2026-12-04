@@ -239,20 +239,30 @@ export default function UserDashboard() {
   };
 
   const handleUnfollow = async (creatorHandle: string, creatorName?: string) => {
+    const previousFollowed = followed;
     setFollowed(prev => prev.filter(c => c.handle !== creatorHandle));
     try {
-      await fetch(`/api/user/follows?handle=${encodeURIComponent(creatorHandle)}`, {
+      const res = await fetch(`/api/user/follows?handle=${encodeURIComponent(creatorHandle)}`, {
         method: 'DELETE',
         headers: getAuthHeaders(),
       });
+      if (!res.ok) {
+        setFollowed(previousFollowed);
+        showToast('Failed to update follow status');
+        return;
+      }
       showToast(`Unfollowed ${creatorName || creatorHandle}`);
-    } catch (e) {}
+    } catch {
+      setFollowed(previousFollowed);
+      showToast('Network error while unfollowing creator');
+    }
   };
 
   const handleCancelSubscription = async (subId: string, creatorName?: string) => {
+    const previousSubs = subscriptions;
     setSubscriptions(prev => prev.filter(s => s.id !== subId));
     try {
-      await fetch('/api/user/subscriptions', {
+      const res = await fetch('/api/user/subscriptions', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
@@ -260,8 +270,16 @@ export default function UserDashboard() {
           action: 'CANCEL',
         }),
       });
+      if (!res.ok) {
+        setSubscriptions(previousSubs);
+        showToast('Failed to cancel subscription');
+        return;
+      }
       showToast(`Subscription to ${creatorName || 'creator'} cancelled`);
-    } catch (e) {}
+    } catch {
+      setSubscriptions(previousSubs);
+      showToast('Network error cancelling subscription');
+    }
   };
 
   const syncLocalProfilePatch = (patch: Partial<{ name: string; avatar: string; banner: string }>) => {
@@ -487,7 +505,7 @@ export default function UserDashboard() {
                             <CheckCircle2 className="w-3.5 h-3.5 fill-[#d4af37] text-black flex-shrink-0" />
                           </h4>
                           <p className="text-xs text-[#7e7e90]">
-                            ${sub.price.toFixed(2)} / month • <span className="text-green-400 font-medium">Active</span>
+                            ${Number(sub.price || 0).toFixed(2)} / month • <span className="text-green-400 font-medium">Active</span>
                           </p>
                           <p className="text-[10px] text-[#555566] mt-0.5">
                             Renews on {sub.nextBilling}
@@ -663,7 +681,7 @@ export default function UserDashboard() {
                             <span className="flex items-center gap-1">
                               By <Link href={`/creator/${item.creatorHandle}`} className="text-[#f5d77f] hover:underline font-semibold">{item.creatorName}</Link>
                             </span>
-                            <span className="font-bold text-white">${item.price.toFixed(2)}</span>
+                            <span className="font-bold text-white">${Number(item.price || 0).toFixed(2)}</span>
                           </div>
                         </div>
 
@@ -745,7 +763,7 @@ export default function UserDashboard() {
                         <img src={c.avatar} alt={c.name} className="w-12 h-12 rounded-full object-cover" />
                         <div>
                           <div className="text-xs font-bold text-white">{c.name}</div>
-                          <div className="text-[11px] text-[#717182]">${c.price.toFixed(2)} / mo</div>
+                          <div className="text-[11px] text-[#717182]">${Number(c.price || 0).toFixed(2)} / mo</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -844,7 +862,7 @@ export default function UserDashboard() {
                             {tx.type}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-bold">${tx.amount.toFixed(2)}</td>
+                        <td className="py-3.5 px-4 font-bold">${Number(tx.amount || 0).toFixed(2)}</td>
                         <td className="py-3.5 px-4">
                           <span className={tx.status === 'SUCCESS' ? 'text-green-400 font-semibold' : 'text-red-400 font-semibold'}>
                             {tx.status}

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { calculateCommission } from '@/lib/commission';
 import {
@@ -5,19 +6,55 @@ import {
   subscribeUserToCreator,
   resolveCreatorId,
   getCreatorNameById,
+  getPlatformSettings,
+  isCreatorSuspended,
+  listAllCreators,
   recordTransaction,
 } from '@/lib/contentStore';
+import { isPayramActive, resolvePayramConfig } from '@/lib/payram';
 
 // In-memory processed webhook event store to guarantee idempotency (bounded to prevent memory leaks)
 const processedEvents = new Set<string>();
 const MAX_PROCESSED_EVENTS = 10000;
 
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export async function POST(req: Request) {
   try {
-    const signature = req.headers.get('x-mirage-signature') || 'sandbox-valid';
+    const rawBody = await req.text();
+    const configuredSecret = (process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
+    const payramCfg = resolvePayramConfig();
+    const incomingSig = (
+      req.headers.get('x-mirage-signature') ||
+      req.headers.get('x-webhook-signature') ||
+      ''
+    )
+      .replace(/^sha256=/i, '')
+      .trim();
+
+    // Enforce signature verification whenever PayRam live gateway or a shared webhook secret is active
+    if (isPayramActive() || configuredSecret) {
+      const secretToVerify = configuredSecret || payramCfg.webhookSecret || payramCfg.apiKey;
+      const expectedHmac = secretToVerify
+        ? crypto.createHmac('sha256', secretToVerify).update(rawBody, 'utf8').digest('hex')
+        : '';
+      const isAuthorized =
+        Boolean(secretToVerify) &&
+        Boolean(incomingSig) &&
+        (safeEqual(incomingSig, secretToVerify) || safeEqual(incomingSig.toLowerCase(), expectedHmac.toLowerCase()));
+      if (!isAuthorized) {
+        return NextResponse.json({ error: 'Unauthorized webhook signature' }, { status: 401 });
+      }
+    }
+
     let body: any;
     try {
-      body = await req.json();
+      body = JSON.parse(rawBody || '{}');
     } catch {
       return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
     }
@@ -43,8 +80,9 @@ export async function POST(req: Request) {
     switch (eventType) {
       case 'payment_intent.succeeded': {
         const { amount, creatorId, userId, type, postId } = data || {};
+        const settings = getPlatformSettings();
         const numericAmount = Number.isFinite(Number(amount)) && Number(amount) > 0 ? Number(amount) : 9.99;
-        const commission = calculateCommission(numericAmount);
+        const commission = calculateCommission(numericAmount, settings.creatorCommissionPercent);
 
         if (type === 'INDIVIDUAL_CONTENT' && postId && userId) {
           // Idempotent grant of individual content entitlement
@@ -55,7 +93,11 @@ export async function POST(req: Request) {
           console.log(`[Webhook] Unlocked PPV content ${postId} for user ${userId}. Net: $${commission.creatorShare}`);
         } else if (type === 'SUBSCRIPTION' && creatorId && userId) {
           const resolvedCreator = resolveCreatorId(String(creatorId));
-          subscribeUserToCreator(String(userId), resolvedCreator);
+          const creatorExists = listAllCreators({ includeSuspended: true }).some((c) => c.id === resolvedCreator);
+          if (!creatorExists || isCreatorSuspended(resolvedCreator)) {
+            return NextResponse.json({ error: 'Target creator is unavailable or suspended' }, { status: 400 });
+          }
+          subscribeUserToCreator(String(userId), resolvedCreator, commission.grossAmount);
           recordTransaction({
             id: `tx_wh_${Date.now()}`,
             transactionReference: `MIRAGE_WH_${eventId}`,

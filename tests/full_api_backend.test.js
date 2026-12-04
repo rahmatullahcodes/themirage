@@ -1104,6 +1104,30 @@ async function runTests() {
     assert.strictEqual(pollSubRes.status, 200);
     assert.strictEqual(pollSubRes.data.settled, true);
     assert.strictEqual(pollSubRes.data.payment.status, 'FILLED');
+
+    // Legacy webhook must reject unauthenticated requests when PayRam is active
+    const spoofLegacyWebhook = await request('POST', '/api/webhooks/payment', {
+      eventId: `spoof_evt_${Date.now()}`,
+      eventType: 'payment_intent.succeeded',
+      data: { type: 'SUBSCRIPTION', creatorId: 'c1', userId: newSubId },
+    });
+    assert.strictEqual(spoofLegacyWebhook.status, 401, 'Legacy /api/webhooks/payment must reject unauthenticated requests when PayRam is active');
+
+    // Custom request with paid=true while PayRam is active must create an unpaid PayRam invoice instead of granting free access
+    const payramCustomInit = await request('POST', '/api/custom-requests', {
+      creatorHandle: 'luna-rae',
+      title: 'PayRam Custom Commission Test',
+      price: 40,
+      paid: true,
+    }, newSubAuth);
+    assert.strictEqual(payramCustomInit.status, 200);
+    assert.strictEqual(payramCustomInit.data.requiresRedirect, true);
+    assert.strictEqual(payramCustomInit.data.request.status, 'PENDING_PAYMENT');
+    const custRefId = payramCustomInit.data.referenceId;
+    mockInvoices.get(custRefId).status = 'FILLED';
+    const pollCustRes = await request('GET', `/api/payments/payram/status?referenceId=${encodeURIComponent(custRefId)}`, null, newSubAuth);
+    assert.strictEqual(pollCustRes.status, 200);
+    assert.strictEqual(pollCustRes.data.settled, true);
   } finally {
     // Restore sandbox mode & close mock server
     await request('PATCH', '/api/admin/settings', {
@@ -1225,11 +1249,27 @@ async function runTests() {
   );
   assert.strictEqual(selfReqRes.status, 400, 'Creator must be blocked from sending a custom request to self');
 
-  // Admin status-only PATCH must never return passwordHash
+  // Admin status-only PATCH must never return passwordHash, and suspended user JWT must be blocked with 403
   const statusPatchRes = await request('PATCH', '/api/admin/users', { userId: newSubId, status: 'SUSPENDED' }, adminAuth);
   assert.strictEqual(statusPatchRes.status, 200);
   assert.ok(!('passwordHash' in statusPatchRes.data.user), 'Admin user PATCH must sanitize passwordHash');
+  const suspendedChatRes = await request('POST', '/api/chat', { creator: 'luna-rae', text: 'Should be blocked' }, newSubAuth);
+  assert.strictEqual(suspendedChatRes.status, 403, 'Suspended user JWT must immediately be denied with 403');
   await request('PATCH', '/api/admin/users', { userId: newSubId, status: 'ACTIVE' }, adminAuth);
+
+  // Reject invalid negative custom request prices & blank whitespace chat messages
+  const negPriceRes = await request('POST', '/api/custom-requests', {
+    creatorHandle: 'luna-rae',
+    title: 'Invalid Negative Order',
+    price: -25,
+  }, newSubAuth);
+  assert.strictEqual(negPriceRes.status, 400, 'Negative custom request price must be rejected with 400');
+
+  const blankChatRes = await request('POST', '/api/chat', {
+    creator: 'luna-rae',
+    text: '   ',
+  }, newSubAuth);
+  assert.strictEqual(blankChatRes.status, 400, 'Blank whitespace chat message must be rejected with 400');
 
   // Subscription checkout must ignore client-tampered price and bill creator canonical monthlyPrice
   const tamperedSubRes = await request(

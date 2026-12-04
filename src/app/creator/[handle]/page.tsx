@@ -73,7 +73,10 @@ function CreatorProfileContent() {
   const router = useRouter();
   const rawParam = params?.handle;
   const rawHandle = (Array.isArray(rawParam) ? rawParam[0] : (rawParam as string)) || 'luna-rae';
-  const decodedHandle = decodeURIComponent(rawHandle);
+  let decodedHandle = rawHandle;
+  try {
+    decodedHandle = decodeURIComponent(rawHandle);
+  } catch {}
   const cleanHandle = decodedHandle.replace(/^@/, '').toLowerCase();
 
   const [activeTab, setActiveTab] = useState<'posts' | 'photos' | 'videos' | 'subscription' | 'paid' | 'about'>('posts');
@@ -199,8 +202,12 @@ function CreatorProfileContent() {
       if (res.status === 401) {
         setIsFollowing(!nextState);
         router.push(`/login?redirect=${encodeURIComponent(`/creator/${cleanHandle}`)}`);
+      } else if (!res.ok) {
+        setIsFollowing(!nextState);
       }
-    } catch (e) {}
+    } catch {
+      setIsFollowing(!nextState);
+    }
   };
 
   // Main Posts feed (loaded live from backend API)

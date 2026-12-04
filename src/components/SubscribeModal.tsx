@@ -50,7 +50,7 @@ export default function SubscribeModal({
         headers: getAuthHeaders(),
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data?.payment) {
         setPendingPayram((prev) => (prev ? { ...prev, status: data.payment.status } : prev));
         if (data.settled) {
@@ -116,7 +116,7 @@ export default function SubscribeModal({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         setIsAuthError(true);
         throw new Error(data.error || data.message || 'Please log in or create an account to subscribe.');
@@ -199,7 +199,7 @@ export default function SubscribeModal({
               Awaiting PayRam Crypto Confirmation
             </div>
             <h3 className="text-lg font-serif font-bold text-white">
-              Complete ${creator.price.toFixed(2)} Payment for {creator.name}
+              Complete ${Number(creator.price || 0).toFixed(2)} Payment for {creator.name}
             </h3>
             <p className="text-xs text-[#94a3b8] leading-relaxed">
               Your encrypted PayRam crypto invoice (<span className="font-mono text-white">{pendingPayram.referenceId}</span>) is open. Status updates automatically once confirmed on-chain.
@@ -262,7 +262,7 @@ export default function SubscribeModal({
             <div className="bg-[#151520] border border-[#272736] rounded-xl p-4 mb-6">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-[#a3a3b5]">Monthly Subscription</span>
-                <span className="text-base font-bold text-white">${creator.price.toFixed(2)}</span>
+                <span className="text-base font-bold text-white">${Number(creator.price || 0).toFixed(2)}</span>
               </div>
             </div>
 
@@ -307,7 +307,7 @@ export default function SubscribeModal({
                 className="w-full py-3 rounded-xl gold-button text-sm font-bold shadow-gold-sm flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <CreditCard className="w-4 h-4" />
-                {loading ? 'Processing...' : `Confirm & Pay $${creator.price.toFixed(2)} / month`}
+                {loading ? 'Processing...' : `Confirm & Pay $${Number(creator.price || 0).toFixed(2)} / month`}
               </button>
               <button
                 type="button"

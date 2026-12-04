@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,13 +41,28 @@ export async function GET(
     const ext = path.extname(safeName).toLowerCase();
     const contentType = MIME_MAP[ext] || 'application/octet-stream';
 
-    // Support HTTP Range requests for smooth iOS/Safari & Chrome video streaming
+    // Support HTTP Range requests (including Safari suffix-byte ranges) for smooth iOS/Chrome video streaming
     const range = req.headers.get('range');
     if (range) {
       const parts = range.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const requestedEnd = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
-      const end = Number.isNaN(requestedEnd) ? totalSize - 1 : Math.min(requestedEnd, totalSize - 1);
+      let start: number;
+      let end: number;
+
+      if (!parts[0] && parts[1]) {
+        const suffixLength = parseInt(parts[1], 10);
+        if (isNaN(suffixLength) || suffixLength <= 0) {
+          return new NextResponse(null, {
+            status: 416,
+            headers: { 'Content-Range': `bytes */${totalSize}` },
+          });
+        }
+        start = Math.max(0, totalSize - suffixLength);
+        end = totalSize - 1;
+      } else {
+        start = parseInt(parts[0], 10);
+        const requestedEnd = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+        end = Number.isNaN(requestedEnd) ? totalSize - 1 : Math.min(requestedEnd, totalSize - 1);
+      }
 
       if (isNaN(start) || start < 0 || start >= totalSize || end < start) {
         return new NextResponse(null, {
@@ -68,18 +84,21 @@ export async function GET(
           'Accept-Ranges': 'bytes',
           'Content-Length': String(chunkSize),
           'Content-Type': contentType,
+          'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'public, max-age=31536000, immutable',
         },
       });
     }
 
-    const fileBuffer = fs.readFileSync(filePath);
-    return new NextResponse(fileBuffer, {
+    const nodeStream = fs.createReadStream(filePath);
+    const webStream = Readable.toWeb(nodeStream) as ReadableStream;
+    return new NextResponse(webStream, {
       status: 200,
       headers: {
         'Content-Type': contentType,
         'Content-Length': String(totalSize),
         'Accept-Ranges': 'bytes',
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=31536000, immutable',
       },
     });
