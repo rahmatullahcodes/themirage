@@ -81,7 +81,7 @@ function RegisterForm() {
             />
           </Link>
           <h2 className="text-2xl font-serif font-bold text-white tracking-wide">
-            Join <span className="gold-text-gradient">The Mirage</span>
+            Join <span className="gold-text-gradient">The Mirage World</span>
           </h2>
           <p className="text-xs text-[#848496] mt-1">
             Real People. Exclusive Content. Your World.

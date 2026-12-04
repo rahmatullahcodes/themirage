@@ -385,6 +385,20 @@ export default function Navbar() {
           >
             About
           </Link>
+          <Link
+            href="/blog"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-sm py-2 text-[#94a3b8] font-medium hover:text-[#d4af37]"
+          >
+            Blog
+          </Link>
+          <Link
+            href="/support"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-sm py-2 text-[#94a3b8] font-medium hover:text-[#d4af37]"
+          >
+            Support
+          </Link>
 
           <div className="pt-4 border-t border-[#20202a] flex flex-col gap-2">
             {user ? (

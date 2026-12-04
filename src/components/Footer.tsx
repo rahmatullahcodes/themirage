@@ -39,9 +39,12 @@ export default function Footer() {
               Pricing
             </Link>
             <Link href="/about" className="hover:text-[#d4af37] transition-colors">
+              About
+            </Link>
+            <Link href="/blog" className="hover:text-[#d4af37] transition-colors">
               Blog
             </Link>
-            <Link href="/about" className="hover:text-[#d4af37] transition-colors">
+            <Link href="/support" className="hover:text-[#d4af37] transition-colors">
               Support
             </Link>
           </div>

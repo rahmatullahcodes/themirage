@@ -34,7 +34,7 @@ export default function PricingPage() {
             Simple Pricing. <span className="gold-text-gradient">Maximum Freedom.</span>
           </h1>
           <p className="text-sm text-[#94a3af] leading-relaxed">
-            The Mirage empowers creators to own their craft with industry-leading earning potential, while subscribers enjoy premium exclusive feeds with no hidden fees.
+            The Mirage World empowers creators to own their craft with industry-leading earning potential, while subscribers enjoy premium exclusive feeds with no hidden fees.
           </p>
         </div>
 
@@ -137,6 +137,70 @@ export default function PricingPage() {
             >
               Start Earning as a Creator
             </Link>
+          </div>
+        </div>
+
+        {/* Sample 85/15 Split Examples */}
+        <div className="rounded-3xl bg-[#101016] border border-[#22222e] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span className="text-[11px] uppercase tracking-widest font-bold text-[#d4af37]">
+                Transparent Payout Math
+              </span>
+              <h2 className="text-xl sm:text-2xl font-serif font-bold text-white mt-1">
+                How the {stats.creatorCommissionPercent}/{stats.platformCommissionPercent} Split Works in Real Time
+              </h2>
+            </div>
+            <Link href="/support" className="text-xs font-semibold text-[#f5d77f] hover:underline">
+              Billing &amp; Crypto FAQ →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-5 rounded-2xl bg-[#14141e] border border-[#262638] space-y-2">
+              <div className="text-xs font-semibold text-[#8c8c9e]">Monthly VIP Subscription</div>
+              <div className="text-2xl font-serif font-bold text-white">$9.99</div>
+              <div className="pt-2 border-t border-[#222232] flex justify-between text-xs">
+                <span className="text-[#9da3af]">Creator Keeps ({stats.creatorCommissionPercent}%)</span>
+                <span className="font-bold text-green-400">
+                  ${((9.99 * stats.creatorCommissionPercent) / 100).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[11px] text-[#7c7c90]">
+                <span>Platform Share ({stats.platformCommissionPercent}%)</span>
+                <span>${(9.99 - Number(((9.99 * stats.creatorCommissionPercent) / 100).toFixed(2))).toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#14141e] border border-[#262638] space-y-2">
+              <div className="text-xs font-semibold text-[#8c8c9e]">Pay-Per-View Exclusive Drop</div>
+              <div className="text-2xl font-serif font-bold text-white">$20.00</div>
+              <div className="pt-2 border-t border-[#222232] flex justify-between text-xs">
+                <span className="text-[#9da3af]">Creator Keeps ({stats.creatorCommissionPercent}%)</span>
+                <span className="font-bold text-green-400">
+                  ${((20 * stats.creatorCommissionPercent) / 100).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[11px] text-[#7c7c90]">
+                <span>Platform Share ({stats.platformCommissionPercent}%)</span>
+                <span>${(20 - Number(((20 * stats.creatorCommissionPercent) / 100).toFixed(2))).toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#14141e] border border-[#262638] space-y-2">
+              <div className="text-xs font-semibold text-[#8c8c9e]">Personalised Custom Order</div>
+              <div className="text-2xl font-serif font-bold text-white">$50.00</div>
+              <div className="pt-2 border-t border-[#222232] flex justify-between text-xs">
+                <span className="text-[#9da3af]">Creator Keeps ({stats.creatorCommissionPercent}%)</span>
+                <span className="font-bold text-green-400">
+                  ${((50 * stats.creatorCommissionPercent) / 100).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[11px] text-[#7c7c90]">
+                <span>Platform Share ({stats.platformCommissionPercent}%)</span>
+                <span>${(50 - Number(((50 * stats.creatorCommissionPercent) / 100).toFixed(2))).toFixed(2)}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -22,6 +22,10 @@ import {
   Compass,
   CreditCard,
   Send,
+  Lock,
+  BookOpen,
+  LifeBuoy,
+  Wallet,
 } from 'lucide-react';
 import FeaturedCreatorCard from '@/components/FeaturedCreatorCard';
 
@@ -577,6 +581,121 @@ export default function HomeClient({ initialCreators, initialStats }: HomeClient
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ========================================================
+          5. BUILT FOR CREATORS & FANS SHOWCASE
+      ======================================================== */}
+      <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <span className="text-[11px] uppercase font-bold tracking-[0.25em] text-[#d4af37]">
+              Platform Highlights
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-wide">
+              Everything You Need on <span className="gold-text-gradient">The Mirage World</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-[#94a3af] leading-relaxed">
+              Designed for high-converting creator storefronts, discreet fan privacy, and instant vault access across desktop and mobile.
+            </p>
+          </div>
+          <Link
+            href="/pricing"
+            className="text-xs font-semibold text-[#f5d77f] hover:underline flex items-center gap-1.5 self-start md:self-auto"
+          >
+            View {stats.creatorCommissionPercent}/{100 - stats.creatorCommissionPercent} Transparent Pricing
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#111117] border border-[#22222e] hover:border-[#d4af37]/40 transition-colors space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-[#181824] border border-[#2a2a3c] flex items-center justify-center text-[#f5d77f]">
+              <Crown className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-serif font-bold text-white">VIP Monthly Subscriptions</h3>
+            <p className="text-xs text-[#8c8c9e] leading-relaxed">
+              Subscribers unlock full exclusive feeds and direct 1-on-1 messaging, while creators control monthly tier pricing anytime.
+            </p>
+          </div>
+
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#111117] border border-[#22222e] hover:border-[#d4af37]/40 transition-colors space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-[#181824] border border-[#2a2a3c] flex items-center justify-center text-[#f5d77f]">
+              <Lock className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-serif font-bold text-white">Pay-Per-View &amp; Free Previews</h3>
+            <p className="text-xs text-[#8c8c9e] leading-relaxed">
+              Visitors preview up to 3 photos and 2 clips free before subscribing, while paid drops unlock permanently inside Private Vault.
+            </p>
+          </div>
+
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#111117] border border-[#22222e] hover:border-[#d4af37]/40 transition-colors space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-[#181824] border border-[#2a2a3c] flex items-center justify-center text-[#f5d77f]">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-serif font-bold text-white">Custom Requests in Chat</h3>
+            <p className="text-xs text-[#8c8c9e] leading-relaxed">
+              Order bespoke greetings, photo sets, or custom clips directly inside private 1-on-1 chat with tracked Creator Studio delivery.
+            </p>
+          </div>
+
+          <div className="p-5 sm:p-6 rounded-2xl bg-[#111117] border border-[#22222e] hover:border-[#d4af37]/40 transition-colors space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-[#181824] border border-[#2a2a3c] flex items-center justify-center text-[#f5d77f]">
+              <Wallet className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-serif font-bold text-white">Private Crypto &amp; {stats.creatorCommissionPercent}% Payout</h3>
+            <p className="text-xs text-[#8c8c9e] leading-relaxed">
+              Pay privately with PayRam crypto (USDT, USDC, BTC, ETH) and automated blockchain settlement—built so creators keep {stats.creatorCommissionPercent}%.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================
+          6. JOURNAL & SUPPORT QUICK STRIP
+      ======================================================== */}
+      <section className="pb-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <Link
+            href="/blog"
+            className="group p-6 rounded-2xl bg-[#101016] border border-[#232332] hover:border-[#d4af37]/50 transition-all flex items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#181824] border border-[#d4af37]/30 flex items-center justify-center text-[#f5d77f] flex-shrink-0">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-serif font-bold text-white group-hover:text-[#f5d77f] transition-colors">
+                  Creator Growth Blog &amp; Playbooks
+                </h3>
+                <p className="text-xs text-[#8c8c9e] leading-relaxed">
+                  Tips on preview curation, custom commissions, PayRam crypto checkout, and maximizing recurring revenue.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-5 h-5 text-[#d4af37] flex-shrink-0 group-hover:translate-x-1 transition-transform" />
+          </Link>
+
+          <Link
+            href="/support"
+            className="group p-6 rounded-2xl bg-[#101016] border border-[#232332] hover:border-[#d4af37]/50 transition-all flex items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#181824] border border-[#d4af37]/30 flex items-center justify-center text-[#f5d77f] flex-shrink-0">
+                <LifeBuoy className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-serif font-bold text-white group-hover:text-[#f5d77f] transition-colors">
+                  Help Center &amp; 24h Support Desk
+                </h3>
+                <p className="text-xs text-[#8c8c9e] leading-relaxed">
+                  Browse billing FAQs, crypto confirmation guides, safety policies, or open a support ticket anytime.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-5 h-5 text-[#d4af37] flex-shrink-0 group-hover:translate-x-1 transition-transform" />
+          </Link>
         </div>
       </section>
     </div>

@@ -76,7 +76,7 @@ function LoginForm() {
             />
           </Link>
           <h2 className="text-2xl font-serif font-bold text-white tracking-wide">
-            Welcome to <span className="gold-text-gradient">The Mirage</span>
+            Welcome to <span className="gold-text-gradient">The Mirage World</span>
           </h2>
           <p className="text-xs text-[#848496] mt-1">
             Sign in to access your subscriptions and messages

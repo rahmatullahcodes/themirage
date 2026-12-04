@@ -129,20 +129,28 @@ function ExploreContent() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-          {CATEGORIES_LIST.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                activeCategory.toLowerCase() === cat.toLowerCase()
-                  ? 'gold-button shadow-gold-sm'
-                  : 'bg-[#121218] border border-[#22222e] text-[#94a3b8] hover:text-white hover:border-[#d4af37]/40'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-none">
+            {CATEGORIES_LIST.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  activeCategory.toLowerCase() === cat.toLowerCase()
+                    ? 'gold-button shadow-gold-sm'
+                    : 'bg-[#121218] border border-[#22222e] text-[#94a3b8] hover:text-white hover:border-[#d4af37]/40'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          {!loadingCreators && (
+            <span className="text-xs text-[#7c7c90] flex-shrink-0">
+              <strong className="text-[#f5d77f]">{filteredCreators.length}</strong> creators found
+            </span>
+          )}
         </div>
 
         {loadingCreators ? (

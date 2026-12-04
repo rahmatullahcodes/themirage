@@ -322,6 +322,8 @@ async function runTests() {
     '/creators',
     '/pricing',
     '/about',
+    '/blog',
+    '/support',
     '/login',
     '/register',
     '/forgot-password',
@@ -359,9 +361,21 @@ async function runTests() {
       homeHead.includes('og:site_name') &&
       homeHead.includes('23rhHhhlsp8EEuLqb0IYCamLCtlRhAr2jk7FZorjO3w') &&
       !/noindex/i.test(homeHead) &&
-      homeHtmlRes.data.includes('/creator/'),
-    'Homepage must expose The Mirage World title/canonical/schema/SSR creators without noindex in head'
+      homeHtmlRes.data.includes('/creator/') &&
+      homeHtmlRes.data.includes('href="/blog"') &&
+      homeHtmlRes.data.includes('href="/support"'),
+    'Homepage must expose The Mirage World title/canonical/schema/SSR creators and valid blog/support links without noindex in head'
   );
+
+  const supportTicketRes = await request('POST', '/api/support', {
+    name: 'Test Support User',
+    email: 'support-test@themirage.vip',
+    topic: 'General Inquiry',
+    subject: 'Testing Support Desk',
+    message: 'Verifying that the support inquiry endpoint creates a ticket ID properly.',
+  });
+  assert.strictEqual(supportTicketRes.status, 200, 'POST /api/support must accept valid support inquiry');
+  assert.ok(supportTicketRes.data.ticketId && supportTicketRes.data.ticketId.startsWith('SUP-'));
 
   const exploreHtmlRes = await request('GET', '/explore');
   const exploreHead = typeof exploreHtmlRes.data === 'string' ? exploreHtmlRes.data.split('</head>')[0] : '';
