@@ -349,11 +349,33 @@ async function runTests() {
   }
 
   const homeHtmlRes = await request('GET', '/');
+  const homeHead = typeof homeHtmlRes.data === 'string' ? homeHtmlRes.data.split('</head>')[0] : '';
   assert.ok(
     typeof homeHtmlRes.data === 'string' &&
-      homeHtmlRes.data.includes('The Mirage World') &&
-      homeHtmlRes.data.includes('application/ld+json'),
-    'Homepage must expose The Mirage World title/schema metadata'
+      homeHead.includes('The Mirage World') &&
+      homeHead.includes('application/ld+json') &&
+      homeHead.includes('rel="canonical"') &&
+      homeHead.includes('https://themirage.world') &&
+      homeHead.includes('og:site_name') &&
+      !/noindex/i.test(homeHead) &&
+      homeHtmlRes.data.includes('/creator/'),
+    'Homepage must expose The Mirage World title/canonical/schema/SSR creators without noindex in head'
+  );
+
+  const exploreHtmlRes = await request('GET', '/explore');
+  const exploreHead = typeof exploreHtmlRes.data === 'string' ? exploreHtmlRes.data.split('</head>')[0] : '';
+  assert.ok(
+    typeof exploreHtmlRes.data === 'string' &&
+      exploreHead.includes('https://themirage.world/explore'),
+    'Explore page must expose its own canonical URL'
+  );
+
+  const loginHtmlRes = await request('GET', '/login');
+  const loginHead = typeof loginHtmlRes.data === 'string' ? loginHtmlRes.data.split('</head>')[0] : '';
+  assert.ok(
+    typeof loginHtmlRes.data === 'string' &&
+      loginHead.includes('noindex'),
+    'Private/auth routes like /login must expose noindex meta'
   );
 
   const sitemapRes = await request('GET', '/sitemap.xml');
@@ -376,9 +398,13 @@ async function runTests() {
   }
 
   const creatorRouteRes = await request('GET', '/creator/mia-carter');
-  assert.ok(typeof creatorRouteRes.data === 'string' && creatorRouteRes.data.includes('Mia Carter'));
+  assert.ok(
+    typeof creatorRouteRes.data === 'string' &&
+      creatorRouteRes.data.includes('Mia Carter (@mia-carter)') &&
+      creatorRouteRes.data.includes('https://themirage.world/creator/mia-carter')
+  );
   const ellieRouteRes = await request('GET', '/creator/ellie');
-  assert.ok(typeof ellieRouteRes.data === 'string' && ellieRouteRes.data.includes('Ellie'));
+  assert.ok(typeof ellieRouteRes.data === 'string' && ellieRouteRes.data.includes('Ellie (@ellie)'));
   console.log(`✓ Test 17: All ${routesToVerify.length} Frontend Routes, SEO sitemap/robots & Favicons returned 200 OK`);
   passed++;
 

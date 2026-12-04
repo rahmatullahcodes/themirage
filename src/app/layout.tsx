@@ -18,15 +18,15 @@ export const metadata: Metadata = {
   },
   description:
     'The Mirage World is a premium creator subscription platform connecting verified creators with subscribers. Real-time messaging, pay-per-view media, and exclusive content.',
-  alternates: {
-    canonical: 'https://themirage.world',
-  },
   robots: {
     index: true,
     follow: true,
     googleBot: {
       index: true,
       follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1,
     },
   },
   icons: {
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    url: 'https://themirage.world',
+    url: 'https://themirage.world/',
     siteName: 'The Mirage World',
     title: 'The Mirage World — Real People. Exclusive Content. Your World.',
     description:
@@ -70,9 +70,9 @@ const structuredData = {
     {
       '@type': 'WebSite',
       '@id': 'https://themirage.world/#website',
-      url: 'https://themirage.world',
+      url: 'https://themirage.world/',
       name: 'The Mirage World',
-      alternateName: ['The Mirage', 'themirage.world'],
+      alternateName: ['The Mirage'],
       description:
         'Premium creator subscription platform connecting verified creators with subscribers worldwide.',
     },
@@ -80,7 +80,7 @@ const structuredData = {
       '@type': 'Organization',
       '@id': 'https://themirage.world/#organization',
       name: 'The Mirage World',
-      url: 'https://themirage.world',
+      url: 'https://themirage.world/',
       logo: {
         '@type': 'ImageObject',
         url: 'https://themirage.world/icon-512.png',
