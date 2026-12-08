@@ -1059,7 +1059,7 @@ export default function CreatorStudioPage() {
                 <div className="p-3.5 rounded-xl bg-[#161622] flex items-center justify-between text-xs">
                   <span className="text-[#9fa3af]">Platform Revenue Cut:</span>
                   <span className="text-[#f5d77f] font-semibold">
-                    {commissionSplit.platformPercent}% Platform / Weekly Payout Ledger
+                    {commissionSplit.platformPercent}%
                   </span>
                 </div>
               </div>
