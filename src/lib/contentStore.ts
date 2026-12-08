@@ -3183,16 +3183,45 @@ export function getChatConversationsForUser(params: {
     }
     const handle = myCreator.handle.toLowerCase();
 
-    // Collect all fan users + any userId who messaged or requested custom content from this creator
+    const creatorIdentityIds = new Set<string>();
+    const creatorHandles = new Set<string>();
+    for (const c of db.creators) {
+      if (c.id) creatorIdentityIds.add(c.id);
+      if (c.userId) creatorIdentityIds.add(c.userId);
+      if (c.handle) creatorHandles.add(c.handle.replace(/^@/, '').toLowerCase());
+    }
+    for (const u of db.users) {
+      if (u.role === 'CREATOR' || u.role === 'ADMIN') {
+        creatorIdentityIds.add(u.id);
+      }
+    }
+
+    const isFanUser = (userId: string, username?: string, userObj?: UserRecord): boolean => {
+      if (!userId) return false;
+      if (userId === params.userId || userId === myCreator.userId || userId === myCreator.id) return false;
+      if (creatorIdentityIds.has(userId)) return false;
+      const u = userObj || db.users.find(usr => usr.id === userId);
+      if (u) {
+        if (u.role !== 'SUBSCRIBER') return false;
+        if (u.status === 'SUSPENDED') return false;
+        if (creatorHandles.has(u.username.replace(/^@/, '').toLowerCase())) return false;
+      } else if (username && creatorHandles.has(username.replace(/^@/, '').toLowerCase())) {
+        return false;
+      }
+      return true;
+    };
+
+    // Collect only non-creator fan/subscriber accounts + fan senders/requesters for this creator
     const fanMap = new Map<string, { id: string; name: string; username: string; avatar?: string }>();
     db.users.forEach(u => {
-      if (u.role !== 'ADMIN' && u.id !== myCreator?.userId && u.id !== myCreator?.id) {
+      if (isFanUser(u.id, u.username, u)) {
         fanMap.set(u.id, { id: u.id, name: u.name, username: u.username, avatar: u.avatar });
       }
     });
     db.chatMessages.forEach(m => {
       if (m.creatorHandle.toLowerCase() === handle && !fanMap.has(m.userId)) {
         const u = db.users.find(usr => usr.id === m.userId);
+        if (!isFanUser(m.userId, u?.username, u)) return;
         fanMap.set(m.userId, {
           id: m.userId,
           name: u?.name || 'Mirage Member',
@@ -3203,10 +3232,13 @@ export function getChatConversationsForUser(params: {
     });
     db.customRequests.forEach(r => {
       if (r.creatorHandle.toLowerCase() === handle && !fanMap.has(r.customerId)) {
+        const u = db.users.find(usr => usr.id === r.customerId);
+        if (!isFanUser(r.customerId, r.customerHandle, u)) return;
         fanMap.set(r.customerId, {
           id: r.customerId,
-          name: r.customerName || 'Mirage Member',
-          username: (r.customerHandle || r.customerId).replace(/^@/, ''),
+          name: u?.name || r.customerName || 'Mirage Member',
+          username: u?.username || (r.customerHandle || r.customerId).replace(/^@/, ''),
+          avatar: u?.avatar,
         });
       }
     });
@@ -3229,7 +3261,7 @@ export function getChatConversationsForUser(params: {
         partnerName: fan.name,
         partnerHandle: `@${fan.username}`,
         partnerAvatar: fan.avatar || '',
-        isVerified: true,
+        isVerified: false,
         lastMessage: last?.text || (lastReq ? `Custom Request: ${lastReq.title}` : `Direct chat with ${fan.name}`),
         lastTime: last?.time || (lastReq ? 'Request' : 'Online'),
         lastTimestamp: lastTs,
@@ -3240,9 +3272,9 @@ export function getChatConversationsForUser(params: {
     return { mode: 'creator' as const, activeCreatorHandle: handle, conversations: threads };
   }
 
-  // Subscriber / Member mode: list all active creators dynamically
+  // Subscriber / Member mode: list all active creators dynamically (excluding self if logged in as a creator)
   const threads = db.creators
-    .filter(c => c.status !== 'SUSPENDED')
+    .filter(c => c.status !== 'SUSPENDED' && c.userId !== params.userId && c.id !== params.userId)
     .map(c => {
     const cleanHandle = c.handle.toLowerCase();
     const key = `${params.userId}:${cleanHandle}`;

@@ -1588,6 +1588,71 @@ async function runTests() {
     await new Promise((resolve) => mockSmtpServer.close(resolve));
   }
 
+  // 28. Creator Fan Inbox Isolation (Must NEVER show other Creators or Admins; Creators tab only lists Creators)
+  const allCreatorsForChatRes = await request('GET', '/api/creators');
+  assert.strictEqual(allCreatorsForChatRes.status, 200);
+  const allCreatorHandlesSet = new Set(
+    (allCreatorsForChatRes.data.creators || []).map((c) => String(c.handle || '').replace(/^@/, '').toLowerCase())
+  );
+  assert.ok(allCreatorHandlesSet.size >= 5, 'Expected seeded + dynamic creators to check against Fan Inbox');
+
+  const ellieFanInboxRes = await request('GET', '/api/chat?mode=threads&role=CREATOR', null, ellieAuth);
+  assert.strictEqual(ellieFanInboxRes.status, 200);
+  assert.strictEqual(ellieFanInboxRes.data.mode, 'creator');
+  assert.ok(
+    ellieFanInboxRes.data.conversations.some((c) => c.userId === newSubId),
+    'Fan Inbox must include real fan/subscriber threads'
+  );
+  assert.ok(
+    ellieFanInboxRes.data.conversations.every(
+      (c) =>
+        !allCreatorHandlesSet.has(String(c.partnerHandle || '').replace(/^@/, '').toLowerCase()) &&
+        c.isVerified === false
+    ),
+    'Creator Fan Inbox must strictly exclude all creators (seeded & dynamic) and never mark fans as verified creators'
+  );
+
+  const lunaFanInboxRes = await request('GET', '/api/chat?mode=threads&role=CREATOR', null, lunaAuth);
+  assert.strictEqual(lunaFanInboxRes.status, 200);
+  assert.ok(
+    lunaFanInboxRes.data.conversations.every(
+      (c) => !allCreatorHandlesSet.has(String(c.partnerHandle || '').replace(/^@/, '').toLowerCase())
+    ),
+    'Luna Fan Inbox must strictly exclude all creators'
+  );
+
+  // Even after a creator sends a message to another creator via the Creators tab, they must NOT appear in Fan Inbox
+  const c2cChatRes = await request(
+    'POST',
+    '/api/chat',
+    { creator: 'ellie', sender: 'user', text: 'Creator-to-creator chat check' },
+    lunaAuth
+  );
+  assert.strictEqual(c2cChatRes.status, 200);
+  const ellieFanInboxAfterC2c = await request('GET', '/api/chat?mode=threads&role=CREATOR', null, ellieAuth);
+  assert.strictEqual(ellieFanInboxAfterC2c.status, 200);
+  assert.ok(
+    ellieFanInboxAfterC2c.data.conversations.every(
+      (c) => !allCreatorHandlesSet.has(String(c.partnerHandle || '').replace(/^@/, '').toLowerCase())
+    ),
+    'Fan Inbox must still exclude other creators even after a creator-to-creator message'
+  );
+
+  const ellieCreatorsTabRes = await request('GET', '/api/chat?mode=threads&role=SUBSCRIBER', null, ellieAuth);
+  assert.strictEqual(ellieCreatorsTabRes.status, 200);
+  assert.strictEqual(ellieCreatorsTabRes.data.mode, 'user');
+  assert.ok(
+    ellieCreatorsTabRes.data.conversations.some((c) => c.creatorHandle === 'luna-rae'),
+    'Creators tab must list other active creators'
+  );
+  assert.ok(
+    ellieCreatorsTabRes.data.conversations.every((c) => c.creatorHandle !== 'ellie'),
+    'Creators tab must exclude self when browsing other creators'
+  );
+
+  console.log('✓ Test 28: Creator Fan Inbox Isolation (zero creators in Fan Inbox, creators only in Creators tab) verified');
+  passed++;
+
   console.log('\n================================================================');
   console.log(` ALL ${passed}/${passed} FULL-STACK E2E API & BACKEND TESTS PASSED! ✓`);
   console.log('================================================================');

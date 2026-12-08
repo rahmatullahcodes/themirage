@@ -381,7 +381,7 @@ function ChatContent() {
           ? 'Select a conversation'
           : `@${selectedThread.creatorHandle}`,
       partnerAvatar: '',
-      isVerified: chatMode !== 'creator' || Boolean(selectedThread.userId),
+      isVerified: chatMode !== 'creator',
       lastMessage: '',
       lastTime: 'Online',
       lastTimestamp: 0,
@@ -647,6 +647,7 @@ function ChatContent() {
                 type="button"
                 onClick={() => {
                   setChatMode('creator');
+                  setConversations([]);
                   setMessages([]);
                   setSelectedThread({ userId: '', creatorHandle: myCreatorHandle });
                 }}
@@ -660,6 +661,7 @@ function ChatContent() {
                 type="button"
                 onClick={() => {
                   setChatMode('user');
+                  setConversations([]);
                   setMessages([]);
                   setSelectedThread({
                     userId: currentUser.id,
