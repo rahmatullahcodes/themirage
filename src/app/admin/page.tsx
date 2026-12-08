@@ -42,6 +42,7 @@ import {
   Loader2,
   Camera,
   User,
+  Mail,
 } from 'lucide-react';
 import PanelSidebar from '@/components/PanelSidebar';
 import PanelHeader from '@/components/PanelHeader';
@@ -106,6 +107,20 @@ export default function AdminPanelPage() {
   const [savingGateway, setSavingGateway] = useState(false);
   const [testingGateway, setTestingGateway] = useState(false);
   const [payramTestResult, setPayramTestResult] = useState<{ reachable: boolean; message: string } | null>(null);
+
+  // Hostinger SMTP Email Settings
+  const [smtpHost, setSmtpHost] = useState('smtp.hostinger.com');
+  const [smtpPort, setSmtpPort] = useState('465');
+  const [smtpSecure, setSmtpSecure] = useState(true);
+  const [smtpUser, setSmtpUser] = useState('support@themirage.world');
+  const [smtpPass, setSmtpPass] = useState('');
+  const [smtpFrom, setSmtpFrom] = useState('The Mirage World <support@themirage.world>');
+  const [smtpActive, setSmtpActive] = useState(false);
+  const [smtpHasPassword, setSmtpHasPassword] = useState(false);
+  const [smtpTestRecipient, setSmtpTestRecipient] = useState('support@themirage.world');
+  const [savingSmtp, setSavingSmtp] = useState(false);
+  const [testingSmtp, setTestingSmtp] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<{ reachable: boolean; message: string } | null>(null);
 
   // Live Platform Metrics
   const [metrics, setMetrics] = useState({
@@ -210,12 +225,33 @@ export default function AdminPanelPage() {
           if (data.settings.payramBaseUrl !== undefined) setPayramBaseUrl(data.settings.payramBaseUrl || 'https://pay.themirage.world');
           if (data.settings.payramApiKey !== undefined) setPayramApiKey(data.settings.payramApiKey || '');
           if (data.settings.payramWebhookSecret !== undefined) setPayramWebhookSecret(data.settings.payramWebhookSecret || '');
+          if (data.settings.smtpHost) setSmtpHost(data.settings.smtpHost);
+          if (data.settings.smtpPort) setSmtpPort(String(data.settings.smtpPort));
+          if (data.settings.smtpSecure !== undefined) setSmtpSecure(Boolean(data.settings.smtpSecure));
+          if (data.settings.smtpUser) {
+            setSmtpUser(data.settings.smtpUser);
+            setSmtpTestRecipient(data.settings.smtpUser);
+          }
+          if (data.settings.smtpFrom) setSmtpFrom(data.settings.smtpFrom);
+          if (data.settings.hasSmtpPassword !== undefined) setSmtpHasPassword(Boolean(data.settings.hasSmtpPassword));
         }
         try {
           const sRes = await fetch('/api/admin/settings', { headers: authHeaders(), cache: 'no-store' });
           const sJson = await sRes.json();
           if (sJson?.payram) {
             setPayramActive(Boolean(sJson.payram.active));
+          }
+          if (sJson?.email) {
+            setSmtpActive(Boolean(sJson.email.active));
+            setSmtpHasPassword(Boolean(sJson.email.hasPassword));
+            if (sJson.email.host) setSmtpHost(sJson.email.host);
+            if (sJson.email.port) setSmtpPort(String(sJson.email.port));
+            if (sJson.email.secure !== undefined) setSmtpSecure(Boolean(sJson.email.secure));
+            if (sJson.email.user) {
+              setSmtpUser(sJson.email.user);
+              setSmtpTestRecipient(sJson.email.user);
+            }
+            if (sJson.email.from) setSmtpFrom(sJson.email.from);
           }
         } catch {}
         try {
@@ -911,6 +947,72 @@ export default function AdminPanelPage() {
       setPayramTestResult({ reachable: false, message: 'Network error testing PayRam endpoint' });
     } finally {
       setTestingGateway(false);
+    }
+  };
+
+  const handleSaveSmtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSmtp(true);
+    setSmtpTestResult(null);
+    try {
+      const numericPort = Number(smtpPort) || 465;
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: authJsonHeaders(),
+        body: JSON.stringify({
+          smtpHost: smtpHost.trim() || 'smtp.hostinger.com',
+          smtpPort: numericPort,
+          smtpSecure,
+          smtpUser: smtpUser.trim(),
+          smtpPass: smtpPass || undefined,
+          smtpFrom: smtpFrom.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        setSmtpActive(Boolean(data?.email?.active));
+        setSmtpHasPassword(Boolean(data?.email?.hasPassword));
+        setSmtpPass('');
+        showToast(data?.email?.active ? 'Hostinger SMTP email active!' : 'SMTP host settings saved (set mailbox password or SMTP_PASS)');
+      } else {
+        showToast(data?.message || 'Failed to save SMTP settings');
+      }
+    } catch {
+      showToast('Failed to save SMTP settings');
+    } finally {
+      setSavingSmtp(false);
+    }
+  };
+
+  const handleTestSmtp = async () => {
+    setTestingSmtp(true);
+    setSmtpTestResult(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: authJsonHeaders(),
+        body: JSON.stringify({
+          action: 'testSmtp',
+          testRecipient: smtpTestRecipient.trim() || smtpUser.trim() || 'support@themirage.world',
+          smtpHost: smtpHost.trim() || undefined,
+          smtpPort: Number(smtpPort) || undefined,
+          smtpSecure,
+          smtpUser: smtpUser.trim() || undefined,
+          smtpPass: smtpPass || undefined,
+          smtpFrom: smtpFrom.trim() || undefined,
+        }),
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (data?.smtpTest) {
+        setSmtpTestResult(data.smtpTest);
+      } else {
+        setSmtpTestResult({ reachable: false, message: 'Failed to run SMTP email verification test' });
+      }
+    } catch {
+      setSmtpTestResult({ reachable: false, message: 'Network error testing SMTP server' });
+    } finally {
+      setTestingSmtp(false);
     }
   };
 
@@ -2527,6 +2629,152 @@ export default function AdminPanelPage() {
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${testingGateway ? 'animate-spin' : ''}`} />
                       {testingGateway ? 'Testing...' : 'Test PayRam Server'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {/* Full-width Card: Hostinger SMTP Email Service */}
+              <div className="lg:col-span-2 p-6 sm:p-8 rounded-3xl bg-[#111118] border border-[#d4af37]/35 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
+                      <Mail className="w-5 h-5 text-[#f5d77f]" />
+                      Hostinger Transactional Email (SMTP)
+                    </h3>
+                    <p className="text-xs text-[#8c8c9e] mt-1">
+                      Configure Hostinger outgoing mail (<code className="text-[#f5d77f]">smtp.hostinger.com</code>) for Welcome Registration emails, Password Reset links, and Support Desk confirmations.
+                    </p>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold border self-start sm:self-auto ${
+                      smtpActive
+                        ? 'bg-green-950/60 text-green-400 border-green-500/40'
+                        : 'bg-yellow-950/50 text-yellow-300 border-yellow-500/40'
+                    }`}
+                  >
+                    {smtpActive ? 'SMTP LIVE ACTIVE' : 'NEEDS SMTP PASSWORD'}
+                  </span>
+                </div>
+
+                <form onSubmit={handleSaveSmtp} className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-semibold text-[#8e8e9e] mb-1.5">SMTP Server Host</label>
+                      <input
+                        type="text"
+                        value={smtpHost}
+                        onChange={(e) => setSmtpHost(e.target.value)}
+                        placeholder="smtp.hostinger.com"
+                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold text-[#8e8e9e] mb-1.5">SMTP Port</label>
+                        <input
+                          type="number"
+                          value={smtpPort}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSmtpPort(val);
+                            if (val === '465') setSmtpSecure(true);
+                            if (val === '587') setSmtpSecure(false);
+                          }}
+                          placeholder="465"
+                          className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-[#8e8e9e] mb-1.5">Encryption</label>
+                        <select
+                          value={smtpSecure ? 'ssl' : 'starttls'}
+                          onChange={(e) => setSmtpSecure(e.target.value === 'ssl')}
+                          className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-semibold"
+                        >
+                          <option value="ssl">SSL / TLS (Port 465)</option>
+                          <option value="starttls">STARTTLS (Port 587)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#8e8e9e] mb-1.5">Mailbox Username / Email</label>
+                      <input
+                        type="email"
+                        value={smtpUser}
+                        onChange={(e) => setSmtpUser(e.target.value)}
+                        placeholder="support@themirage.world"
+                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#8e8e9e] mb-1.5">
+                        Mailbox Password {smtpHasPassword && <span className="text-emerald-400 font-normal">(Saved)</span>}
+                      </label>
+                      <input
+                        type="password"
+                        value={smtpPass}
+                        onChange={(e) => setSmtpPass(e.target.value)}
+                        placeholder={smtpHasPassword ? '•••••••• (leave blank to keep current)' : 'Enter support@themirage.world mailbox password'}
+                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#8e8e9e] mb-1.5">From Display Name &amp; Address</label>
+                      <input
+                        type="text"
+                        value={smtpFrom}
+                        onChange={(e) => setSmtpFrom(e.target.value)}
+                        placeholder="The Mirage World <support@themirage.world>"
+                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#8e8e9e] mb-1.5">Test Recipient Email</label>
+                      <input
+                        type="email"
+                        value={smtpTestRecipient}
+                        onChange={(e) => setSmtpTestRecipient(e.target.value)}
+                        placeholder="your-email@gmail.com"
+                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {smtpTestResult && (
+                    <div
+                      className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                        smtpTestResult.reachable
+                          ? 'bg-green-950/50 border-green-500/40 text-green-300'
+                          : 'bg-yellow-950/50 border-yellow-500/40 text-yellow-300'
+                      }`}
+                    >
+                      {smtpTestResult.reachable ? (
+                        <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                      )}
+                      <span>{smtpTestResult.message}</span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="submit"
+                      disabled={savingSmtp}
+                      className="flex-1 py-3 rounded-xl gold-button text-xs font-bold shadow-gold-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <Check className="w-4 h-4" />
+                      {savingSmtp ? 'Saving SMTP Config...' : 'Save Hostinger SMTP Settings'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleTestSmtp}
+                      disabled={testingSmtp}
+                      className="px-5 py-3 rounded-xl bg-[#181824] hover:bg-[#222234] border border-[#2f2f40] text-xs font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${testingSmtp ? 'animate-spin' : ''}`} />
+                      {testingSmtp ? 'Sending Test...' : 'Send Test Email'}
                     </button>
                   </div>
                 </form>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { requireSession } from '@/lib/auth';
+import { sendSupportTicketEmails } from '@/lib/mailer';
 
 export const dynamic = 'force-dynamic';
 
@@ -125,6 +126,9 @@ export async function POST(req: NextRequest) {
     const tickets = [...loadTickets()];
     tickets.unshift(ticket);
     saveTickets(tickets);
+
+    // Send confirmation receipt to sender & alert support@themirage.world
+    void sendSupportTicketEmails(ticket).catch(() => {});
 
     return NextResponse.json({
       success: true,

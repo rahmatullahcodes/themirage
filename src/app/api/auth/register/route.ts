@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { signToken, hashPassword, attachSessionCookie } from '@/lib/auth';
 import { registerNewUser } from '@/lib/contentStore';
+import { sendWelcomeEmail, resolvePublicAppOrigin } from '@/lib/mailer';
 
 export async function POST(req: Request) {
   try {
@@ -63,6 +64,15 @@ export async function POST(req: Request) {
       role: user.role,
       username: user.username,
     });
+
+    // Fire welcome email non-blocking via configured Hostinger SMTP
+    void sendWelcomeEmail({
+      to: user.email,
+      name: user.name,
+      username: user.username,
+      role: user.role,
+      appOrigin: resolvePublicAppOrigin(req),
+    }).catch(() => {});
 
     const res = NextResponse.json({
       message: 'Account created successfully',

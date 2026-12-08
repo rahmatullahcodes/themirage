@@ -1,6 +1,7 @@
 // Persistent unified data store for The Mirage (Users, Creators, Posts, Subscriptions, PPV Vault, Chat, Orders & Admin)
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { calculateCommission } from './commission';
 
@@ -149,7 +150,23 @@ export interface PlatformSettingsRecord {
   payramBaseUrl?: string;
   payramApiKey?: string;
   payramWebhookSecret?: string;
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpSecure?: boolean;
+  smtpUser?: string;
+  smtpPass?: string;
+  smtpFrom?: string;
   updatedAt: string;
+}
+
+export interface PasswordResetTokenRecord {
+  id: string;
+  userId: string;
+  email: string;
+  tokenHash: string;
+  expiresAt: string;
+  usedAt?: string;
+  createdAt: string;
 }
 
 export interface PostItem {
@@ -1262,6 +1279,7 @@ export interface MirageDbState {
   transactions: TransactionRecord[];
   reports: ContentReportRecord[];
   pendingPayments: PendingPaymentRecord[];
+  passwordResetTokens?: PasswordResetTokenRecord[];
   settings: PlatformSettingsRecord;
 }
 
@@ -1814,6 +1832,12 @@ const DEFAULT_SETTINGS: PlatformSettingsRecord = {
   payramBaseUrl: 'https://pay.themirage.world',
   payramApiKey: '',
   payramWebhookSecret: '',
+  smtpHost: 'smtp.hostinger.com',
+  smtpPort: 465,
+  smtpSecure: true,
+  smtpUser: 'support@themirage.world',
+  smtpPass: '',
+  smtpFrom: 'The Mirage World <support@themirage.world>',
   updatedAt: '2026-10-01T00:00:00Z',
 };
 
@@ -1883,6 +1907,7 @@ function createInitialDb(): MirageDbState {
     transactions: JSON.parse(JSON.stringify(SEED_TRANSACTIONS)),
     reports: JSON.parse(JSON.stringify(SEED_REPORTS)),
     pendingPayments: [],
+    passwordResetTokens: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -1924,6 +1949,7 @@ function getDb(): MirageDbState {
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : base.transactions,
         reports: Array.isArray(parsed.reports) ? parsed.reports : base.reports,
         pendingPayments: Array.isArray(parsed.pendingPayments) ? parsed.pendingPayments : [],
+        passwordResetTokens: Array.isArray(parsed.passwordResetTokens) ? parsed.passwordResetTokens : [],
         settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
       };
 
@@ -2110,6 +2136,15 @@ export function getPlatformSettings(): PlatformSettingsRecord {
   return { ...DEFAULT_SETTINGS, ...getDb().settings };
 }
 
+export function getSanitizedPlatformSettings(): PlatformSettingsRecord & { hasSmtpPassword: boolean } {
+  const s = getPlatformSettings();
+  return {
+    ...s,
+    smtpPass: '',
+    hasSmtpPassword: Boolean(process.env.SMTP_PASS?.trim() || s.smtpPass?.trim()),
+  };
+}
+
 export function updatePlatformSettings(
   input:
     | number
@@ -2119,6 +2154,12 @@ export function updatePlatformSettings(
         payramBaseUrl?: string;
         payramApiKey?: string;
         payramWebhookSecret?: string;
+        smtpHost?: string;
+        smtpPort?: number;
+        smtpSecure?: boolean;
+        smtpUser?: string;
+        smtpPass?: string;
+        smtpFrom?: string;
       }
 ): PlatformSettingsRecord {
   const db = getDb();
@@ -2134,6 +2175,18 @@ export function updatePlatformSettings(
     payload.paymentGatewayMode === 'AUTO'
       ? payload.paymentGatewayMode
       : db.settings.paymentGatewayMode || 'AUTO';
+
+  const nextSmtpPort =
+    payload.smtpPort !== undefined && Number.isFinite(Number(payload.smtpPort))
+      ? Math.min(65535, Math.max(1, Math.round(Number(payload.smtpPort))))
+      : db.settings.smtpPort ?? DEFAULT_SETTINGS.smtpPort;
+
+  const nextSmtpSecure =
+    payload.smtpSecure !== undefined
+      ? Boolean(payload.smtpSecure)
+      : payload.smtpPort !== undefined
+        ? nextSmtpPort === 465
+        : db.settings.smtpSecure ?? DEFAULT_SETTINGS.smtpSecure;
 
   db.settings = {
     ...DEFAULT_SETTINGS,
@@ -2151,10 +2204,153 @@ export function updatePlatformSettings(
       payload.payramWebhookSecret !== undefined
         ? payload.payramWebhookSecret.trim()
         : db.settings.payramWebhookSecret,
+    smtpHost:
+      payload.smtpHost !== undefined && payload.smtpHost.trim()
+        ? payload.smtpHost.trim()
+        : db.settings.smtpHost ?? DEFAULT_SETTINGS.smtpHost,
+    smtpPort: nextSmtpPort,
+    smtpSecure: nextSmtpSecure,
+    smtpUser:
+      payload.smtpUser !== undefined
+        ? payload.smtpUser.trim()
+        : db.settings.smtpUser ?? DEFAULT_SETTINGS.smtpUser,
+    smtpPass:
+      typeof payload.smtpPass === 'string' && payload.smtpPass.length > 0
+        ? payload.smtpPass
+        : db.settings.smtpPass,
+    smtpFrom:
+      payload.smtpFrom !== undefined
+        ? payload.smtpFrom.trim()
+        : db.settings.smtpFrom ?? DEFAULT_SETTINGS.smtpFrom,
     updatedAt: new Date().toISOString(),
   };
   saveDb(db);
   return { ...db.settings };
+}
+
+function hashResetToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+function maskEmailAddress(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return '***';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+export function createPasswordResetToken(
+  email: string,
+  ttlMinutes = 30
+): { rawToken: string; user: UserRecord; expiresAt: string } | null {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return null;
+
+  const db = getDb();
+  const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+  if (!user || user.status === 'SUSPENDED') {
+    return null;
+  }
+
+  if (!Array.isArray(db.passwordResetTokens)) {
+    db.passwordResetTokens = [];
+  }
+
+  const nowIso = new Date().toISOString();
+  // Invalidate any older active reset tokens for this user
+  db.passwordResetTokens.forEach((t) => {
+    if (t.userId === user.id && !t.usedAt) {
+      t.usedAt = nowIso;
+    }
+  });
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000).toISOString();
+  db.passwordResetTokens.unshift({
+    id: `prt_${uniqueSuffix()}`,
+    userId: user.id,
+    email: user.email,
+    tokenHash: hashResetToken(rawToken),
+    expiresAt,
+    createdAt: nowIso,
+  });
+
+  if (db.passwordResetTokens.length > 200) {
+    db.passwordResetTokens = db.passwordResetTokens.slice(0, 200);
+  }
+
+  saveDb(db);
+  return { rawToken, user: sanitizeUserRecord(user), expiresAt };
+}
+
+export function verifyPasswordResetToken(
+  rawToken: string
+): { valid: boolean; emailMasked?: string; reason?: string } {
+  const cleanToken = typeof rawToken === 'string' ? rawToken.trim() : '';
+  if (!cleanToken || cleanToken.length < 20) {
+    return { valid: false, reason: 'Invalid or malformed password reset link.' };
+  }
+
+  const db = getDb();
+  const tokens = Array.isArray(db.passwordResetTokens) ? db.passwordResetTokens : [];
+  const tokenHash = hashResetToken(cleanToken);
+  const record = tokens.find((t) => t.tokenHash === tokenHash);
+
+  if (!record) {
+    return { valid: false, reason: 'This password reset link is invalid or has already expired.' };
+  }
+  if (record.usedAt) {
+    return { valid: false, reason: 'This password reset link has already been used.' };
+  }
+  if (new Date(record.expiresAt).getTime() <= Date.now()) {
+    return { valid: false, reason: 'This password reset link has expired. Please request a new one.' };
+  }
+
+  const user = db.users.find((u) => u.id === record.userId);
+  if (!user || user.status === 'SUSPENDED') {
+    return { valid: false, reason: 'This account is unavailable or suspended.' };
+  }
+
+  return { valid: true, emailMasked: maskEmailAddress(user.email) };
+}
+
+export function consumePasswordResetToken(
+  rawToken: string,
+  newPasswordHash: string
+): { success: boolean; user?: UserRecord; error?: string } {
+  const cleanToken = typeof rawToken === 'string' ? rawToken.trim() : '';
+  if (!cleanToken || cleanToken.length < 20) {
+    return { success: false, error: 'Invalid or malformed password reset token.' };
+  }
+
+  const db = getDb();
+  const tokens = Array.isArray(db.passwordResetTokens) ? db.passwordResetTokens : [];
+  const tokenHash = hashResetToken(cleanToken);
+  const record = tokens.find((t) => t.tokenHash === tokenHash);
+
+  if (!record) {
+    return { success: false, error: 'This password reset link is invalid or has expired.' };
+  }
+  if (record.usedAt) {
+    return { success: false, error: 'This password reset link has already been used.' };
+  }
+  if (new Date(record.expiresAt).getTime() <= Date.now()) {
+    return { success: false, error: 'This password reset link has expired. Please request a new one.' };
+  }
+
+  const user = db.users.find((u) => u.id === record.userId);
+  if (!user) {
+    return { success: false, error: 'Account no longer exists.' };
+  }
+  if (user.status === 'SUSPENDED') {
+    return { success: false, error: 'This account has been suspended by administration.' };
+  }
+
+  user.passwordHash = newPasswordHash;
+  record.usedAt = new Date().toISOString();
+  saveDb(db);
+
+  return { success: true, user: sanitizeUserRecord(user) };
 }
 
 export function findPostById(postId: string): PostItem | undefined {
@@ -3936,7 +4132,7 @@ export function getAdminOverviewData() {
     customRequests: [...db.customRequests],
     subscriptions: [...db.subscriptions],
     pendingPayments: [...db.pendingPayments],
-    settings: getPlatformSettings(),
+    settings: getSanitizedPlatformSettings(),
   };
 }
 

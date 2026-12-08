@@ -7,6 +7,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const net = require('net');
 const { spawn } = require('child_process');
 
 console.log('================================================================');
@@ -327,6 +328,7 @@ async function runTests() {
     '/login',
     '/register',
     '/forgot-password',
+    '/reset-password',
     '/dashboard',
     '/creator-studio',
     '/admin',
@@ -1389,6 +1391,196 @@ async function runTests() {
 
   console.log('✓ Test 26: Custom request scoping, user sanitization, canonical checkout pricing, SVG block, support triage & profile photo consistency verified');
   passed++;
+
+  // 27. Hostinger SMTP Integration, Welcome Email, Support Receipt & Password Reset Flow (Mock TCP SMTP Server)
+  const capturedEmails = [];
+  const mockSmtpServer = net.createServer((sock) => {
+    let stage = 'CMD';
+    let currentTo = [];
+    let currentFrom = '';
+    let buf = '';
+    let dataBuf = '';
+
+    sock.write('220 smtp.hostinger.com ESMTP Mock\r\n');
+
+    sock.on('data', (chunk) => {
+      if (stage === 'DATA') {
+        dataBuf += chunk.toString('utf8');
+        const endIdx = dataBuf.indexOf('\r\n.\r\n');
+        if (endIdx !== -1) {
+          const rawMime = dataBuf.slice(0, endIdx);
+          const remainder = dataBuf.slice(endIdx + 5);
+          // Extract base64 encoded text/html bodies so assertions can inspect decoded URLs cleanly
+          const decodedParts = [];
+          const partMatches = rawMime.match(/Content-Transfer-Encoding: base64\r\n\r\n([\s\S]*?)(?=\r\n--|$)/g) || [];
+          for (const pm of partMatches) {
+            const b64 = pm.split('\r\n\r\n')[1] || '';
+            decodedParts.push(Buffer.from(b64.replace(/\r\n/g, ''), 'base64').toString('utf8'));
+          }
+          capturedEmails.push({
+            from: currentFrom,
+            to: [...currentTo],
+            raw: rawMime,
+            decodedText: decodedParts.join('\n'),
+          });
+          stage = 'CMD';
+          dataBuf = '';
+          sock.write('250 2.0.0 OK: queued\r\n');
+          if (remainder) buf += remainder;
+        }
+        return;
+      }
+
+      buf += chunk.toString('utf8');
+      while (buf.includes('\r\n')) {
+        const idx = buf.indexOf('\r\n');
+        const line = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        const upper = line.toUpperCase();
+
+        if (stage === 'AUTH_USER') {
+          stage = 'AUTH_PASS';
+          sock.write('334 UGFzc3dvcmQ6\r\n');
+        } else if (stage === 'AUTH_PASS') {
+          const passDecoded = Buffer.from(line.trim(), 'base64').toString('utf8');
+          if (passDecoded === 'MockSmtpSecret!') {
+            stage = 'CMD';
+            sock.write('235 2.7.0 Authentication successful\r\n');
+          } else {
+            stage = 'CMD';
+            sock.write('535 5.7.8 Authentication failed\r\n');
+          }
+        } else if (upper.startsWith('EHLO') || upper.startsWith('HELO')) {
+          sock.write('250-smtp.hostinger.com\r\n250 AUTH LOGIN PLAIN\r\n');
+        } else if (upper.startsWith('AUTH LOGIN')) {
+          stage = 'AUTH_USER';
+          sock.write('334 VXNlcm5hbWU6\r\n');
+        } else if (upper.startsWith('MAIL FROM:')) {
+          currentFrom = line.slice(10).trim();
+          currentTo = [];
+          sock.write('250 2.1.0 OK\r\n');
+        } else if (upper.startsWith('RCPT TO:')) {
+          currentTo.push(line.slice(8).trim());
+          sock.write('250 2.1.5 OK\r\n');
+        } else if (upper === 'DATA') {
+          stage = 'DATA';
+          dataBuf = buf;
+          buf = '';
+          sock.write('354 Start mail input; end with <CRLF>.<CRLF>\r\n');
+          break;
+        } else if (upper === 'QUIT') {
+          sock.write('221 2.0.0 Bye\r\n');
+          sock.end();
+        } else {
+          sock.write('250 OK\r\n');
+        }
+      }
+    });
+  });
+
+  await new Promise((resolve) => mockSmtpServer.listen(0, '127.0.0.1', resolve));
+  const mockSmtpPort = mockSmtpServer.address().port;
+
+  try {
+    const smtpSaveRes = await request(
+      'PATCH',
+      '/api/admin/settings',
+      {
+        smtpHost: '127.0.0.1',
+        smtpPort: mockSmtpPort,
+        smtpSecure: false,
+        smtpUser: 'support@themirage.world',
+        smtpPass: 'MockSmtpSecret!',
+        smtpFrom: 'The Mirage World <support@themirage.world>',
+      },
+      adminAuth
+    );
+    assert.strictEqual(smtpSaveRes.status, 200, 'Admin PATCH /api/admin/settings must accept SMTP config');
+    assert.strictEqual(smtpSaveRes.data.email.active, true);
+    assert.strictEqual(smtpSaveRes.data.email.hasPassword, true);
+    assert.strictEqual(smtpSaveRes.data.settings.smtpPass, '', 'SMTP password must never be leaked in settings JSON');
+
+    const smtpTestRes = await request(
+      'POST',
+      '/api/admin/settings',
+      {
+        action: 'testSmtp',
+        testRecipient: 'admin-verify@themirage.vip',
+      },
+      adminAuth
+    );
+    assert.strictEqual(smtpTestRes.status, 200);
+    assert.strictEqual(smtpTestRes.data.smtpTest.reachable, true, 'Admin SMTP test email must reach mock SMTP');
+    assert.ok(
+      capturedEmails.some((m) => m.to.some((r) => r.includes('admin-verify@themirage.vip'))),
+      'Test email must arrive at mock SMTP server'
+    );
+
+    const mailUserEmail = `smtp_user_${suffix}@themirage.vip`;
+    const mailUserRes = await request('POST', '/api/auth/register', {
+      name: 'Mail Verified User',
+      username: `mailuser_${suffix}`,
+      email: mailUserEmail,
+      password: 'OldPassword123!',
+      role: 'SUBSCRIBER',
+    });
+    assert.strictEqual(mailUserRes.status, 200);
+
+    // Wait briefly for non-blocking welcome email delivery
+    for (let i = 0; i < 20; i++) {
+      if (capturedEmails.some((m) => m.to.some((r) => r.includes(mailUserEmail)))) break;
+      await wait(100);
+    }
+    const welcomeMail = capturedEmails.find((m) => m.to.some((r) => r.includes(mailUserEmail)));
+    assert.ok(welcomeMail, 'Registration must dispatch Welcome email over SMTP');
+    assert.ok(welcomeMail.decodedText.includes('Mail Verified User'), 'Welcome email must personalize user name');
+
+    const forgotReqRes = await request('POST', '/api/auth/forgot-password', { email: mailUserEmail });
+    assert.strictEqual(forgotReqRes.status, 200);
+
+    const resetMail = capturedEmails.find(
+      (m) => m.to.some((r) => r.includes(mailUserEmail)) && m.decodedText.includes('/reset-password?token=')
+    );
+    assert.ok(resetMail, 'Forgot password must email /reset-password?token=... link');
+
+    const tokenMatch = resetMail.decodedText.match(/\/reset-password\?token=([a-f0-9]+)/i);
+    assert.ok(tokenMatch && tokenMatch[1], 'Reset link email must include valid hex reset token');
+    const resetToken = tokenMatch[1];
+
+    const verifyTokenRes = await request('GET', `/api/auth/reset-password?token=${encodeURIComponent(resetToken)}`);
+    assert.strictEqual(verifyTokenRes.status, 200);
+    assert.strictEqual(verifyTokenRes.data.valid, true);
+
+    const completeResetRes = await request('POST', '/api/auth/reset-password', {
+      token: resetToken,
+      password: 'NewPassword456!',
+    });
+    assert.strictEqual(completeResetRes.status, 200);
+    assert.strictEqual(completeResetRes.data.success, true);
+
+    const oldPassLogin = await request('POST', '/api/auth/login', {
+      email: mailUserEmail,
+      password: 'OldPassword123!',
+    });
+    assert.strictEqual(oldPassLogin.status, 401, 'Old password must fail after reset');
+
+    const newPassLogin = await request('POST', '/api/auth/login', {
+      email: mailUserEmail,
+      password: 'NewPassword456!',
+    });
+    assert.strictEqual(newPassLogin.status, 200, 'New password must log in after reset');
+
+    const replayResetRes = await request('POST', '/api/auth/reset-password', {
+      token: resetToken,
+      password: 'AnotherPassword789!',
+    });
+    assert.strictEqual(replayResetRes.status, 400, 'Reset token must be single-use and reject replay');
+
+    console.log('✓ Test 27: Hostinger SMTP transport, welcome email, reset link flow & single-use token verification passed');
+    passed++;
+  } finally {
+    await new Promise((resolve) => mockSmtpServer.close(resolve));
+  }
 
   console.log('\n================================================================');
   console.log(` ALL ${passed}/${passed} FULL-STACK E2E API & BACKEND TESTS PASSED! ✓`);
