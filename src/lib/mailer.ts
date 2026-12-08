@@ -33,23 +33,44 @@ const SMTP_TIMEOUT_MS = 12000;
 
 export function resolveSmtpConfig(override?: Partial<SmtpConfig>): SmtpConfig {
   const settings = getPlatformSettings();
+  const disableEnvSmtp = process.env.MIRAGE_DISABLE_LIVE_SMTP === 'true';
 
-  const host = (override?.host || process.env.SMTP_HOST || settings.smtpHost || 'smtp.hostinger.com').trim();
-  const rawPort = override?.port ?? (process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : settings.smtpPort ?? 465);
+  const host = (
+    override?.host ||
+    (!disableEnvSmtp ? process.env.SMTP_HOST : undefined) ||
+    settings.smtpHost ||
+    'smtp.hostinger.com'
+  ).trim();
+  const rawPort =
+    override?.port ??
+    (!disableEnvSmtp && process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : settings.smtpPort ?? 465);
   const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 465;
 
   const secure =
     override?.secure !== undefined
       ? Boolean(override.secure)
-      : process.env.SMTP_SECURE !== undefined
+      : !disableEnvSmtp && process.env.SMTP_SECURE !== undefined
         ? process.env.SMTP_SECURE.trim().toLowerCase() === 'true'
         : settings.smtpSecure !== undefined
           ? Boolean(settings.smtpSecure)
           : port === 465;
 
-  const user = (override?.user || process.env.SMTP_USER || settings.smtpUser || 'support@themirage.world').trim();
-  const pass = override?.pass !== undefined ? override.pass : process.env.SMTP_PASS || settings.smtpPass || '';
-  const from = (override?.from || process.env.SMTP_FROM || settings.smtpFrom || `The Mirage World <${user}>`).trim();
+  const user = (
+    override?.user ||
+    (!disableEnvSmtp ? process.env.SMTP_USER : undefined) ||
+    settings.smtpUser ||
+    'support@themirage.world'
+  ).trim();
+  const pass =
+    override?.pass !== undefined
+      ? override.pass
+      : (!disableEnvSmtp ? process.env.SMTP_PASS : undefined) || settings.smtpPass || '';
+  const from = (
+    override?.from ||
+    (!disableEnvSmtp ? process.env.SMTP_FROM : undefined) ||
+    settings.smtpFrom ||
+    `The Mirage World <${user}>`
+  ).trim();
 
   return {
     host,

@@ -17,7 +17,13 @@ console.log('================================================================\n'
 // Start the real Next.js/Node server on an isolated port
 const PORT = 3009;
 const server = spawn('node', ['server.js'], {
-  env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), MIRAGE_DISABLE_DISK_PERSIST: 'true' },
+  env: {
+    ...process.env,
+    NODE_ENV: 'production',
+    PORT: String(PORT),
+    MIRAGE_DISABLE_DISK_PERSIST: 'true',
+    MIRAGE_DISABLE_LIVE_SMTP: 'true',
+  },
   stdio: ['ignore', 'inherit', 'inherit'],
 });
 
