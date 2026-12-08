@@ -1314,7 +1314,45 @@ async function runTests() {
   });
   assert.strictEqual(svgUploadRes.status, 400, 'SVG file upload must be rejected with 400');
 
-  console.log('✓ Test 26: Custom request scoping, user sanitization, canonical checkout pricing & SVG XSS block verified');
+  // Support ticket submission + Admin-only ticket triage lifecycle
+  const supportPostRes = await request('POST', '/api/support', {
+    name: 'Launch Tester',
+    email: 'tester@themirage.vip',
+    topic: 'Technical / Bug Report',
+    subject: 'Pre-launch support flow check',
+    message: 'Verifying support desk creation, admin listing, resolution, and deletion.',
+  });
+  assert.strictEqual(supportPostRes.status, 200, 'POST /api/support should accept valid ticket');
+  assert.ok(supportPostRes.data.ticketId && supportPostRes.data.ticketId.startsWith('SUP-'));
+
+  const subSupportGet = await request('GET', '/api/support', null, newSubAuth);
+  assert.strictEqual(subSupportGet.status, 403, 'Non-admin must be blocked from listing support tickets');
+
+  const adminSupportGet = await request('GET', '/api/support', null, adminAuth);
+  assert.strictEqual(adminSupportGet.status, 200, 'Admin must be able to list support tickets');
+  assert.ok(
+    adminSupportGet.data.tickets.some((t) => t.id === supportPostRes.data.ticketId),
+    'Newly created support ticket should appear in admin ticket queue'
+  );
+
+  const adminSupportPatch = await request(
+    'PATCH',
+    '/api/support',
+    { ticketId: supportPostRes.data.ticketId, status: 'RESOLVED' },
+    adminAuth
+  );
+  assert.strictEqual(adminSupportPatch.status, 200, 'Admin PATCH /api/support should resolve ticket');
+  assert.strictEqual(adminSupportPatch.data.ticket.status, 'RESOLVED');
+
+  const adminSupportDel = await request(
+    'DELETE',
+    `/api/support?ticketId=${encodeURIComponent(supportPostRes.data.ticketId)}`,
+    null,
+    adminAuth
+  );
+  assert.strictEqual(adminSupportDel.status, 200, 'Admin DELETE /api/support should delete ticket');
+
+  console.log('✓ Test 26: Custom request scoping, user sanitization, canonical checkout pricing, SVG block & support triage verified');
   passed++;
 
   console.log('\n================================================================');

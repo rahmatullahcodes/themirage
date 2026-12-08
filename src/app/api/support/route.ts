@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { requireSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
+
+export type SupportTicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+
+export interface SupportTicket {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  subject: string;
+  message: string;
+  status: SupportTicketStatus;
+  createdAt: string;
+  updatedAt?: string;
+}
 
 const ALLOWED_TOPICS = new Set([
   'Billing & Subscriptions',
@@ -12,6 +27,60 @@ const ALLOWED_TOPICS = new Set([
   'Content Safety / DMCA',
   'General Inquiry',
 ]);
+
+const ALLOWED_STATUSES = new Set<SupportTicketStatus>(['OPEN', 'IN_PROGRESS', 'RESOLVED']);
+
+function getTicketsFilePath(): string {
+  return path.join(process.cwd(), 'data', 'support-tickets.json');
+}
+
+function loadTickets(): SupportTicket[] {
+  const g = globalThis as typeof globalThis & { __mirageSupportTickets?: SupportTicket[] };
+  if (Array.isArray(g.__mirageSupportTickets)) {
+    return g.__mirageSupportTickets;
+  }
+
+  let initial: SupportTicket[] = [];
+  if (process.env.MIRAGE_DISABLE_DISK_PERSIST !== 'true') {
+    const filePath = getTicketsFilePath();
+    if (fs.existsSync(filePath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        if (Array.isArray(parsed)) {
+          initial = parsed;
+        }
+      } catch {}
+    }
+  }
+  g.__mirageSupportTickets = initial;
+  return g.__mirageSupportTickets;
+}
+
+function saveTickets(tickets: SupportTicket[]): SupportTicket[] {
+  const trimmed = tickets.slice(0, 500);
+  const g = globalThis as typeof globalThis & { __mirageSupportTickets?: SupportTicket[] };
+  g.__mirageSupportTickets = trimmed;
+
+  if (process.env.MIRAGE_DISABLE_DISK_PERSIST !== 'true') {
+    try {
+      const dataDir = path.join(process.cwd(), 'data');
+      if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(getTicketsFilePath(), JSON.stringify(trimmed, null, 2), 'utf8');
+    } catch {}
+  }
+
+  return trimmed;
+}
+
+export async function GET(req: NextRequest) {
+  const auth = requireSession(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+
+  return NextResponse.json({
+    success: true,
+    tickets: loadTickets(),
+  });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,7 +111,7 @@ export async function POST(req: NextRequest) {
     }
 
     const ticketId = `SUP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-    const ticket = {
+    const ticket: SupportTicket = {
       id: ticketId,
       name,
       email,
@@ -53,22 +122,9 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    if (process.env.MIRAGE_DISABLE_DISK_PERSIST !== 'true') {
-      try {
-        const dataDir = path.join(process.cwd(), 'data');
-        if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-        const filePath = path.join(dataDir, 'support-tickets.json');
-        let list: any[] = [];
-        if (fs.existsSync(filePath)) {
-          try {
-            const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-            if (Array.isArray(parsed)) list = parsed;
-          } catch {}
-        }
-        list.unshift(ticket);
-        fs.writeFileSync(filePath, JSON.stringify(list.slice(0, 500), null, 2), 'utf8');
-      } catch {}
-    }
+    const tickets = [...loadTickets()];
+    tickets.unshift(ticket);
+    saveTickets(tickets);
 
     return NextResponse.json({
       success: true,
@@ -81,4 +137,62 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function PATCH(req: NextRequest) {
+  const auth = requireSession(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = await req.json();
+    const ticketId = typeof body?.ticketId === 'string' ? body.ticketId.trim() : '';
+    const status = body?.status as SupportTicketStatus;
+
+    if (!ticketId || !ALLOWED_STATUSES.has(status)) {
+      return NextResponse.json({ success: false, message: 'Valid ticketId and status are required' }, { status: 400 });
+    }
+
+    const tickets = [...loadTickets()];
+    const idx = tickets.findIndex((t) => t.id === ticketId);
+    if (idx === -1) {
+      return NextResponse.json({ success: false, message: 'Support ticket not found' }, { status: 404 });
+    }
+
+    tickets[idx] = {
+      ...tickets[idx],
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+    saveTickets(tickets);
+
+    return NextResponse.json({
+      success: true,
+      ticket: tickets[idx],
+      message: `Ticket ${ticketId} marked as ${status}`,
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, message: error?.message || 'Failed to update support ticket' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = requireSession(req, ['ADMIN']);
+  if (!auth.ok) return auth.response;
+
+  const ticketId = req.nextUrl.searchParams.get('ticketId')?.trim();
+  if (!ticketId) {
+    return NextResponse.json({ success: false, message: 'ticketId query param is required' }, { status: 400 });
+  }
+
+  const tickets = loadTickets();
+  const filtered = tickets.filter((t) => t.id !== ticketId);
+  if (filtered.length === tickets.length) {
+    return NextResponse.json({ success: false, message: 'Support ticket not found' }, { status: 404 });
+  }
+
+  saveTickets(filtered);
+  return NextResponse.json({ success: true, message: `Support ticket ${ticketId} removed` });
 }

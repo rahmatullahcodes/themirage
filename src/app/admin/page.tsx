@@ -126,6 +126,7 @@ export default function AdminPanelPage() {
   const [userSearch, setUserSearch] = useState('');
   const [creators, setCreators] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
+  const [supportTickets, setSupportTickets] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [customOrders, setCustomOrders] = useState<any[]>([]);
   const [subscriptionsList, setSubscriptionsList] = useState<any[]>([]);
@@ -215,6 +216,13 @@ export default function AdminPanelPage() {
           const sJson = await sRes.json();
           if (sJson?.payram) {
             setPayramActive(Boolean(sJson.payram.active));
+          }
+        } catch {}
+        try {
+          const tRes = await fetch('/api/support', { headers: authHeaders(), cache: 'no-store' });
+          const tJson = await tRes.json();
+          if (tJson?.success && Array.isArray(tJson.tickets)) {
+            setSupportTickets(tJson.tickets);
           }
         } catch {}
       }
@@ -762,6 +770,43 @@ export default function AdminPanelPage() {
       }
     } catch (err) {
       showToast('Failed to delete report');
+    }
+  };
+
+  const handleSupportTicketStatus = async (ticketId: string, status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED') => {
+    try {
+      const res = await fetch('/api/support', {
+        method: 'PATCH',
+        headers: authJsonHeaders(),
+        body: JSON.stringify({ ticketId, status }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSupportTickets((prev) => prev.map((t) => (t.id === ticketId ? data.ticket : t)));
+        showToast(`Support ticket ${ticketId} marked as ${status}`);
+      } else {
+        showToast(data?.message || 'Failed to update support ticket');
+      }
+    } catch {
+      showToast('Failed to update support ticket');
+    }
+  };
+
+  const handleDeleteSupportTicket = async (ticketId: string) => {
+    try {
+      const res = await fetch(`/api/support?ticketId=${encodeURIComponent(ticketId)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSupportTickets((prev) => prev.filter((t) => t.id !== ticketId));
+        showToast(`Support ticket ${ticketId} removed`);
+      } else {
+        showToast(data?.message || 'Failed to delete support ticket');
+      }
+    } catch {
+      showToast('Failed to delete support ticket');
     }
   };
 
@@ -2107,6 +2152,97 @@ export default function AdminPanelPage() {
                         </td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="pt-4">
+                <h3 className="text-base font-serif font-bold text-white">Support Desk Tickets ({supportTickets.length})</h3>
+                <p className="text-xs text-[#8c8c9e]">Track and resolve member and creator inquiries submitted via the Support Help Desk.</p>
+              </div>
+              <div className="bg-[#111117] border border-[#232330] rounded-2xl overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#161622] text-[#8e8e9e] border-b border-[#232330]">
+                    <tr>
+                      <th className="py-3 px-4">Ticket ID</th>
+                      <th className="py-3 px-4">Sender</th>
+                      <th className="py-3 px-4">Topic</th>
+                      <th className="py-3 px-4">Subject &amp; Message</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1e1e28] text-white">
+                    {supportTickets.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 px-4 text-center text-[#8c8c9e]">
+                          No support tickets submitted yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      supportTickets.map((t) => (
+                        <tr key={t.id} className="hover:bg-[#161622]/40 align-top">
+                          <td className="py-3.5 px-4 font-mono text-[#94a3b8] whitespace-nowrap">{t.id}</td>
+                          <td className="py-3.5 px-4">
+                            <p className="font-medium text-white">{t.name}</p>
+                            <p className="text-[11px] text-[#8c8c9e]">{t.email}</p>
+                          </td>
+                          <td className="py-3.5 px-4 text-[#f5d77f] whitespace-nowrap">{t.topic}</td>
+                          <td className="py-3.5 px-4 max-w-xs">
+                            <p className="font-semibold text-white">{t.subject}</p>
+                            <p className="text-[11px] text-[#9b9baa] line-clamp-2 mt-0.5">{t.message}</p>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                t.status === 'RESOLVED'
+                                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                  : t.status === 'IN_PROGRESS'
+                                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                    : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                              }`}
+                            >
+                              {t.status}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-1.5">
+                              {t.status !== 'IN_PROGRESS' && t.status !== 'RESOLVED' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSupportTicketStatus(t.id, 'IN_PROGRESS')}
+                                  className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-semibold text-amber-300 whitespace-nowrap"
+                                >
+                                  In Progress
+                                </button>
+                              )}
+                              {t.status !== 'RESOLVED' && (
+                                <ActionIconBtn
+                                  icon={CheckCircle2}
+                                  label="Mark Resolved"
+                                  tone="green"
+                                  onClick={() => handleSupportTicketStatus(t.id, 'RESOLVED')}
+                                />
+                              )}
+                              <ActionIconBtn
+                                icon={Trash2}
+                                label="Delete Ticket"
+                                tone="danger"
+                                onClick={() =>
+                                  setConfirmModal({
+                                    title: `Delete Ticket ${t.id}?`,
+                                    description: `Permanently delete support ticket "${t.subject}" from ${t.email}.`,
+                                    confirmLabel: 'Delete Ticket',
+                                    confirmTone: 'danger',
+                                    onConfirm: () => handleDeleteSupportTicket(t.id),
+                                  })
+                                }
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

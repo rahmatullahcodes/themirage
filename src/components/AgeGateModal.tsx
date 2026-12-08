@@ -9,7 +9,12 @@ export default function AgeGateModal() {
 
   useEffect(() => {
     // Check if user has already verified age
-    const ageVerified = localStorage.getItem('mirage_age_verified');
+    let ageVerified: string | null = null;
+    try {
+      ageVerified = localStorage.getItem('mirage_age_verified');
+    } catch {
+      ageVerified = null;
+    }
     if (!ageVerified) {
       setIsOpen(true);
       setCanDismiss(false);
@@ -19,7 +24,13 @@ export default function AgeGateModal() {
 
     // Allow reopening via event or footer click
     const handleReopen = () => {
-      setCanDismiss(localStorage.getItem('mirage_age_verified') === 'true');
+      let verified = false;
+      try {
+        verified = localStorage.getItem('mirage_age_verified') === 'true';
+      } catch {
+        verified = false;
+      }
+      setCanDismiss(verified);
       setIsOpen(true);
     };
     window.addEventListener('open_age_gate', handleReopen);
@@ -38,7 +49,11 @@ export default function AgeGateModal() {
   }, [isOpen, canDismiss]);
 
   const handleConfirmAge = () => {
-    localStorage.setItem('mirage_age_verified', 'true');
+    try {
+      localStorage.setItem('mirage_age_verified', 'true');
+    } catch {
+      // Ignore storage failures in restricted browsers
+    }
     setCanDismiss(true);
     setIsOpen(false);
   };
