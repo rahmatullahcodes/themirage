@@ -846,7 +846,7 @@ function CreatorProfileContent() {
                 >
                   <MediaThumb
                     src={vid.thumbnailUrl}
-                    fallbackSrc={vid.mediaUrl || 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80'}
+                    fallbackSrc={creator.avatar || creator.banner || ''}
                     mediaType="VIDEO"
                     alt={vid.title || 'Video preview'}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

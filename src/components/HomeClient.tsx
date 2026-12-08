@@ -29,10 +29,10 @@ import {
 } from 'lucide-react';
 import FeaturedCreatorCard from '@/components/FeaturedCreatorCard';
 
-// High quality, stylish model images for featured creators and hero
-const HERO_CREATOR_IMG = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1000&q=80';
-const PREVIEW_VIDEO_IMG = 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80';
-const PROMO_MODEL_IMG = 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80';
+// High quality, stylish model images aligned with creator identities
+const HERO_CREATOR_IMG = '/assets/creators/luna-rae/avatar.jpg';
+const PREVIEW_VIDEO_IMG = '/assets/creators/luna-rae/photo-1.jpg';
+const PROMO_MODEL_IMG = '/assets/creators/luna-rae/photo-2.jpg';
 
 export interface HomeCreatorItem {
   id: string;
@@ -63,7 +63,7 @@ const FEATURED_CREATORS: HomeCreatorItem[] = [
     handle: 'luna-rae',
     followers: '128K',
     price: 9.99,
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+    image: '/assets/creators/luna-rae/avatar.jpg',
     category: 'Popular',
     isVerified: true,
   },
@@ -83,7 +83,7 @@ const FEATURED_CREATORS: HomeCreatorItem[] = [
     handle: 'sophie-lee',
     followers: '180K',
     price: 9.99,
-    image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80',
+    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
     category: 'Cosplay',
     isVerified: true,
   },
@@ -110,15 +110,15 @@ const FEATURED_CREATORS: HomeCreatorItem[] = [
 ];
 
 const CATEGORIES = [
-  { name: 'Popular', slug: 'popular', icon: Flame, image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=70' },
-  { name: 'New', slug: 'new', icon: Star, image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=70' },
-  { name: 'Nearby', slug: 'nearby', icon: MapPin, image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=70' },
-  { name: 'Fitness', slug: 'fitness', icon: Dumbbell, image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=70' },
-  { name: 'Lifestyle', slug: 'lifestyle', icon: Coffee, image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=70' },
-  { name: 'Fetish', slug: 'fetish', icon: Sparkles, image: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=70' },
+  { name: 'Popular', slug: 'popular', icon: Flame, image: '/assets/creators/luna-rae/avatar.jpg' },
+  { name: 'New', slug: 'new', icon: Star, image: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=400&q=70' },
+  { name: 'Nearby', slug: 'nearby', icon: MapPin, image: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=400&q=70' },
+  { name: 'Fitness', slug: 'fitness', icon: Dumbbell, image: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=70' },
+  { name: 'Lifestyle', slug: 'lifestyle', icon: Coffee, image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=70' },
+  { name: 'Fetish', slug: 'fetish', icon: Sparkles, image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=70' },
   { name: 'Cosplay', slug: 'cosplay', icon: Crown, image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=70' },
-  { name: 'Mature', slug: 'mature', isAgeBadge: true, image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=70' },
-  { name: 'All Categories', slug: 'all', icon: Grid, image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=70' },
+  { name: 'Mature', slug: 'mature', isAgeBadge: true, image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=70' },
+  { name: 'All Categories', slug: 'all', icon: Grid, image: '/assets/creators/luna-rae/photo-1.jpg' },
 ];
 
 export default function HomeClient({ initialCreators, initialStats }: HomeClientProps) {

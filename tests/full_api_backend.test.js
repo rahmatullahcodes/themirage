@@ -1352,7 +1352,42 @@ async function runTests() {
   );
   assert.strictEqual(adminSupportDel.status, 200, 'Admin DELETE /api/support should delete ticket');
 
-  console.log('✓ Test 26: Custom request scoping, user sanitization, canonical checkout pricing, SVG block & support triage verified');
+  // Creator profile photo consistency: unique creator avatars & zero foreign creator faces in previews
+  const creatorConsistencyRes = await request('GET', '/api/creators');
+  assert.strictEqual(creatorConsistencyRes.status, 200);
+  const extractMediaKey = (url) => {
+    if (!url || typeof url !== 'string') return '';
+    const m = url.match(/photo-[0-9]+-[a-zA-Z0-9]+|\/assets\/creators\/[^/]+\/[^/?]+/);
+    return m ? m[0] : url.split('?')[0];
+  };
+  const seededHandles = ['luna-rae', 'sophie-lee', 'mia-carter', 'zara-khan', 'emily-rose', 'aria-vance', 'chloe-bennett', 'elena-rostova', 'ellie'];
+  const seededCreatorsList = creatorConsistencyRes.data.creators.filter((c) => seededHandles.includes(c.handle));
+  const avatarKeyToHandle = new Map();
+  for (const c of seededCreatorsList) {
+    const key = extractMediaKey(c.avatar);
+    assert.ok(key, `Creator ${c.handle} must have a valid avatar`);
+    assert.ok(!avatarKeyToHandle.has(key), `Duplicate creator avatar detected for ${c.handle} and ${avatarKeyToHandle.get(key)}`);
+    avatarKeyToHandle.set(key, c.handle);
+  }
+  for (const c of seededCreatorsList) {
+    const prevRes = await request('GET', `/api/content/posts?handle=${encodeURIComponent(c.handle)}&previews=true`);
+    assert.strictEqual(prevRes.status, 200);
+    const items = [...(prevRes.data.photoPreviews || []), ...(prevRes.data.videoPreviews || [])];
+    for (const item of items) {
+      for (const fieldUrl of [item.mediaUrl, item.thumbnailUrl]) {
+        const key = extractMediaKey(fieldUrl);
+        if (key && avatarKeyToHandle.has(key)) {
+          assert.strictEqual(
+            avatarKeyToHandle.get(key),
+            c.handle,
+            `Creator ${c.handle} preview leaked portrait belonging to ${avatarKeyToHandle.get(key)}`
+          );
+        }
+      }
+    }
+  }
+
+  console.log('✓ Test 26: Custom request scoping, user sanitization, canonical checkout pricing, SVG block, support triage & profile photo consistency verified');
   passed++;
 
   console.log('\n================================================================');

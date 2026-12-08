@@ -214,18 +214,18 @@ export interface TransactionRecord {
 
 // Initial seed posts with individual paid images & videos and creator profile previews
 const SEED_POSTS: PostItem[] = [
-  // Luna Rae (c1, luna-rae): Exactly 3 Photo Previews
+  // Luna Rae (c1, luna-rae): Exactly 3 Photo Previews (consistent Luna Rae editorial set)
   {
     id: 'post-luna-prev-img-1',
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Santorini Sunset Editorial',
     caption: 'Golden hour shot over Oia cliffs. One of my favorite looks from the summer campaign.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: '/assets/creators/luna-rae/photo-1.jpg',
+    thumbnailUrl: '/assets/creators/luna-rae/photo-1.jpg',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -240,12 +240,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Parisian Morning Bloom',
     caption: 'Early morning coffee on the private balcony overlooking the city.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: '/assets/creators/luna-rae/photo-2.jpg',
+    thumbnailUrl: '/assets/creators/luna-rae/photo-2.jpg',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -260,12 +260,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    title: 'Milan Haute Couture Session',
-    caption: 'Studio lighting test before Milan Fashion Week runway show.',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
+    title: 'Milan Silk Studio Session',
+    caption: 'Golden hour key-light portrait session before the runway show.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: '/assets/creators/luna-rae/avatar.jpg',
+    thumbnailUrl: '/assets/creators/luna-rae/avatar.jpg',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -282,12 +282,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Paris Runway Fashion Week Teaser',
     caption: 'Exclusive backstage sneak peek into the 2026 autumn runway collection.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: '/assets/creators/luna-rae/photo-2.jpg',
     previewUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     videoDuration: '0:45',
     visibility: 'PUBLIC',
@@ -304,12 +304,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Sunset Studio BTS Clip',
     caption: 'Behind the lens of our private coastal editorial shoot.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: '/assets/creators/luna-rae/photo-1.jpg',
     previewUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
     videoDuration: '1:15',
     visibility: 'PUBLIC',
@@ -328,7 +328,7 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Private Sunset Mirage Collection #1',
     caption: 'Exclusive sunset cinematic photoshoot captured in Santorini. High-res RAW detail.',
     mediaType: 'IMAGE',
@@ -348,12 +348,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Behind the Scenes — Midnight Studio Session (4K Video)',
     caption: '15-minute complete unfiltered 4K footage from my midnight creative session.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/bunny/trailer.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=70',
+    thumbnailUrl: '/assets/creators/luna-rae/avatar.jpg',
     previewUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     videoDuration: '15:20',
     visibility: 'PURCHASE_ONLY',
@@ -370,12 +370,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     title: 'Subscribers Only: Paris Fashion Week Teaser',
     caption: 'Exclusive editorial shot for my monthly members.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=85',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=70',
+    mediaUrl: '/assets/creators/luna-rae/photo-2.jpg',
+    thumbnailUrl: '/assets/creators/luna-rae/photo-2.jpg',
     visibility: 'SUBSCRIBER_ONLY',
     isPublicPreview: false,
     status: 'PUBLISHED',
@@ -390,12 +390,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    title: 'Subscribers Only: Private Workout Session',
-    caption: 'Morning routine & exclusive workout vlog with commentary.',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
+    title: 'Subscribers Only: Santorini Terrace Session',
+    caption: 'Morning coastal routine & exclusive backstage vlog with commentary.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/sintel/trailer.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=600&q=70',
+    thumbnailUrl: '/assets/creators/luna-rae/photo-1.jpg',
     videoDuration: '10:05',
     visibility: 'SUBSCRIBER_ONLY',
     isPublicPreview: false,
@@ -407,18 +407,18 @@ const SEED_POSTS: PostItem[] = [
     updatedAt: '2026-10-22T08:00:00Z',
   },
 
-  // Sophie Lee (c2, sophie-lee): Previews & Content
+  // Sophie Lee (c2, sophie-lee): Previews & Content (matched portrait + Japan/neon aesthetic)
   {
     id: 'post-sophie-prev-img-1',
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-    title: 'Neon Nights Tokyo Teaser',
-    caption: 'Midnight neon vibes in Shibuya. Shot on 35mm film.',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    title: 'Neon Nights Tokyo Portrait',
+    caption: 'Studio UV rim light cosplay look before Shibuya event night.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=85',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=70',
+    mediaUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=70',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -433,12 +433,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-    title: 'Kyoto Bamboo Haven',
-    caption: 'Serene morning peaceful capture in Arashiyama.',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    title: 'Kyoto Bamboo & Shrine Haven',
+    caption: 'Serene morning location scouting among cedar groves in Kyoto.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=1200&q=85',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=70',
+    mediaUrl: 'https://images.unsplash.com/photo-1581894158358-5ecd2c518883?auto=format&fit=crop&w=1200&q=85',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1581894158358-5ecd2c518883?auto=format&fit=crop&w=600&q=70',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -453,12 +453,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-    title: 'Rooftop Horizon',
-    caption: 'Tokyo skyscape during dusk. Free public preview.',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    title: 'Tokyo Street Lantern Backdrop',
+    caption: 'Evening film frame from old Tokyo alleyways before costume prep.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=70',
+    mediaUrl: 'https://images.unsplash.com/photo-1480796927426-f609979314bd?auto=format&fit=crop&w=1200&q=85',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1480796927426-f609979314bd?auto=format&fit=crop&w=600&q=70',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -473,7 +473,7 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     title: 'Tokyo Street Lights Reel',
     caption: '30-second teaser reel of Tokyo evening street lifestyle.',
     mediaType: 'VIDEO',
@@ -495,12 +495,12 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     title: 'Behind the Lens in Shibuya',
-    caption: 'Filming aesthetic clips on Shibuya crossing.',
+    caption: 'Filming atmospheric neon clips after rain in Shibuya.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=70',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=70',
     previewUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
     videoDuration: '1:00',
     visibility: 'PUBLIC',
@@ -517,7 +517,7 @@ const SEED_POSTS: PostItem[] = [
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     title: 'Neon Nights — Tokyo Rooftop Film',
     caption: 'Cinematic 4K Tokyo session. 8 minutes of visual aesthetics.',
     mediaType: 'VIDEO',
@@ -542,8 +542,8 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'mia-carter',
     creatorName: 'Mia Carter',
     creatorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-    title: 'Golden Sunset Terrace',
-    caption: 'Unwinding after an all-day editorial session in Malibu.',
+    title: 'Malibu Morning Casual Look',
+    caption: 'Unwinding after an outdoor coastal lifestyle shoot in Malibu.',
     mediaType: 'IMAGE',
     mediaUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1600&q=90',
     thumbnailUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
@@ -562,11 +562,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'mia-carter',
     creatorName: 'Mia Carter',
     creatorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-    title: 'Summer Glow Portrait',
-    caption: 'Natural lighting and warm reflections in my studio.',
+    title: 'Slow Morning Café Ritual',
+    caption: 'Botanical studio desk, latte art, and journaling before filming.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -582,11 +582,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'mia-carter',
     creatorName: 'Mia Carter',
     creatorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-    title: 'Evening Elegance in Black & Gold',
-    caption: 'Sneak preview from our private luxury gallery release.',
+    title: 'Malibu Golden Ocean Horizon',
+    caption: 'Sunset shoreline walk captured after studio editing wraps.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -624,11 +624,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'mia-carter',
     creatorName: 'Mia Carter',
     creatorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-    title: 'Behind the Scenes — Glamour Look',
-    caption: 'Full backstage lighting test and camera prep.',
+    title: 'Morning Wellness & Espresso Pour',
+    caption: 'Calm Sunday morning lifestyle clip before answering subscriber DMs.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=800&q=80',
     previewUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
     videoDuration: '1:10',
     visibility: 'PUBLIC',
@@ -668,8 +668,8 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'zara-khan',
     creatorName: 'Zara Khan',
     creatorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
-    title: 'Dubai Desert Horizon',
-    caption: 'Golden dunes and sunset reflections on private safari.',
+    title: 'After-Hours Scarlet Glam',
+    caption: 'Crimson velvet portrait preview before tonight’s luxury penthouse shoot.',
     mediaType: 'IMAGE',
     mediaUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=1600&q=90',
     thumbnailUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80',
@@ -688,11 +688,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'zara-khan',
     creatorName: 'Zara Khan',
     creatorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
-    title: 'Maldives Overwater Bungalow',
-    caption: 'Morning swim in crystal turquoise waters.',
+    title: 'Dubai Desert Sunset Dunes',
+    caption: 'Golden dunes and twilight reflections on our private desert location.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1682686580950-960d1d513532?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1682686580950-960d1d513532?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -709,10 +709,10 @@ const SEED_POSTS: PostItem[] = [
     creatorName: 'Zara Khan',
     creatorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
     title: 'Amalfi Coast Viewpoint',
-    caption: 'Classic Italian coastal colors and cliffside terrace.',
+    caption: 'Classic Italian coastal colors and cliffside terrace vista.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -728,11 +728,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'zara-khan',
     creatorName: 'Zara Khan',
     creatorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
-    title: 'Maldives Drone Cinema Teaser',
-    caption: 'Aerial views of private coral islands and sunset lagoons.',
+    title: 'Maldives Lagoon Aerial Teaser',
+    caption: 'Private tropical lagoon views ahead of our 4K island film.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?auto=format&fit=crop&w=800&q=80',
     previewUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     videoDuration: '0:55',
     visibility: 'PUBLIC',
@@ -751,10 +751,10 @@ const SEED_POSTS: PostItem[] = [
     creatorName: 'Zara Khan',
     creatorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
     title: 'Dubai High-Rise Penthouse Tour',
-    caption: 'Exclusive tour of our VIP suite overlooking the marina.',
+    caption: 'Exclusive twilight tour of our desert-view penthouse suite.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=800&q=80',
     previewUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
     videoDuration: '1:20',
     visibility: 'PUBLIC',
@@ -774,8 +774,8 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'emily-rose',
     creatorName: 'Emily Rose',
     creatorAvatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80',
-    title: 'Sunrise Beach HIIT Session',
-    caption: 'Pushing boundaries with morning endurance sprints on the sand.',
+    title: 'Morning Training Look',
+    caption: 'Warming up before daily athletic mobility & strength coaching.',
     mediaType: 'IMAGE',
     mediaUrl: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=1600&q=90',
     thumbnailUrl: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=80',
@@ -795,7 +795,7 @@ const SEED_POSTS: PostItem[] = [
     creatorName: 'Emily Rose',
     creatorAvatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80',
     title: 'Studio Strength Form & Conditioning',
-    caption: 'Focusing on core posture, breathing, and maximum control.',
+    caption: 'Focusing on barbell form, core brace, and progressive overload.',
     mediaType: 'IMAGE',
     mediaUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=1600&q=90',
     thumbnailUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80',
@@ -814,11 +814,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'emily-rose',
     creatorName: 'Emily Rose',
     creatorAvatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80',
-    title: 'Post-Workout Recovery & Hydration',
-    caption: 'My favorite clean smoothie recipe and cooldown stretches.',
+    title: 'Post-Workout Espresso & Recovery',
+    caption: 'My morning clean recovery coffee before filming nutrition tips.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -975,7 +975,134 @@ const SEED_POSTS: PostItem[] = [
     createdAt: '2026-10-24T07:30:00Z',
     updatedAt: '2026-10-24T07:30:00Z',
   },
-  // Ellie (c9, ellie): 3 Public Photo Previews, 2 Public Video Previews & Paid Feed
+
+  // Aria Vance (c6, aria-vance) — Visual Artist & Studio Muse
+  {
+    id: 'post-aria-prev-img-1',
+    creatorId: 'c6',
+    creatorHandle: 'aria-vance',
+    creatorName: 'Aria Vance',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=400&q=80',
+    title: 'Pastel Blush Studio Portrait',
+    caption: 'Minimalist close-up editorial portrait under natural softbox light.',
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80',
+    visibility: 'PUBLIC',
+    isPublicPreview: true,
+    status: 'PUBLISHED',
+    price: 0,
+    likeCount: 940,
+    salesCount: 0,
+    createdAt: '2026-10-27T11:00:00Z',
+    updatedAt: '2026-10-27T11:00:00Z',
+  },
+  {
+    id: 'post-aria-prev-img-2',
+    creatorId: 'c6',
+    creatorHandle: 'aria-vance',
+    creatorName: 'Aria Vance',
+    creatorAvatar: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=400&q=80',
+    title: 'Analog Sound & Visual Studio',
+    caption: 'Late-night creative workspace where I edit my visual reels.',
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&q=80',
+    visibility: 'PUBLIC',
+    isPublicPreview: true,
+    status: 'PUBLISHED',
+    price: 0,
+    likeCount: 615,
+    salesCount: 0,
+    createdAt: '2026-10-26T16:00:00Z',
+    updatedAt: '2026-10-26T16:00:00Z',
+  },
+
+  // Chloe Bennett (c7, chloe-bennett) — Nearby City Lifestyle
+  {
+    id: 'post-chloe-prev-img-1',
+    creatorId: 'c7',
+    creatorHandle: 'chloe-bennett',
+    creatorName: 'Chloe Bennett',
+    creatorAvatar: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=400&q=80',
+    title: 'Golden Park Sunset Smile',
+    caption: 'Afternoon stroll and golden hour portrait in the city gardens.',
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=800&q=80',
+    visibility: 'PUBLIC',
+    isPublicPreview: true,
+    status: 'PUBLISHED',
+    price: 0,
+    likeCount: 730,
+    salesCount: 0,
+    createdAt: '2026-10-26T14:00:00Z',
+    updatedAt: '2026-10-26T14:00:00Z',
+  },
+  {
+    id: 'post-chloe-prev-img-2',
+    creatorId: 'c7',
+    creatorHandle: 'chloe-bennett',
+    creatorName: 'Chloe Bennett',
+    creatorAvatar: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=400&q=80',
+    title: 'Neighborhood Botanical Café',
+    caption: 'Favorite corner table and flat whites while replying to fans.',
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
+    visibility: 'PUBLIC',
+    isPublicPreview: true,
+    status: 'PUBLISHED',
+    price: 0,
+    likeCount: 540,
+    salesCount: 0,
+    createdAt: '2026-10-25T10:30:00Z',
+    updatedAt: '2026-10-25T10:30:00Z',
+  },
+
+  // Elena Rostova (c8, elena-rostova) — Mature VIP & Private Gallery
+  {
+    id: 'post-elena-prev-img-1',
+    creatorId: 'c8',
+    creatorHandle: 'elena-rostova',
+    creatorName: 'Elena Rostova',
+    creatorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+    title: 'Twilight Ridge VIP Portrait',
+    caption: 'Sunset natural-light editorial from my private VIP gallery opening.',
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
+    visibility: 'PUBLIC',
+    isPublicPreview: true,
+    status: 'PUBLISHED',
+    price: 0,
+    likeCount: 1580,
+    salesCount: 0,
+    createdAt: '2026-10-27T17:30:00Z',
+    updatedAt: '2026-10-27T17:30:00Z',
+  },
+  {
+    id: 'post-elena-prev-img-2',
+    creatorId: 'c8',
+    creatorHandle: 'elena-rostova',
+    creatorName: 'Elena Rostova',
+    creatorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+    title: 'Skyview Suite Candlelight Study',
+    caption: 'Warm amber evening ambiance inside our mountain view penthouse.',
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=800&q=80',
+    visibility: 'PUBLIC',
+    isPublicPreview: true,
+    status: 'PUBLISHED',
+    price: 0,
+    likeCount: 1210,
+    salesCount: 0,
+    createdAt: '2026-10-26T18:45:00Z',
+    updatedAt: '2026-10-26T18:45:00Z',
+  },
+
+  // Ellie (c9, ellie): 3 Public Photo Previews, 2 Public Video Previews & Paid Feed (unique Ellie dark-studio set)
   {
     id: 'post-ellie-prev-img-1',
     creatorId: 'c9',
@@ -1002,11 +1129,11 @@ const SEED_POSTS: PostItem[] = [
     creatorHandle: 'ellie',
     creatorName: 'Ellie',
     creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-    title: 'Midnight Mirror Silhouette',
-    caption: 'Intimate studio mood lighting portrait from my private fetish & glamour set.',
+    title: 'Candlelight Sanctuary Mood',
+    caption: 'Intimate studio mood lighting detail from my private fetish & glamour set.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1597262975002-c5c3b14bbd62?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1597262975002-c5c3b14bbd62?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -1023,10 +1150,10 @@ const SEED_POSTS: PostItem[] = [
     creatorName: 'Ellie',
     creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
     title: 'Black & Gold Penthouse Suite',
-    caption: 'VIP backstage preview shot before tonight’s live fan request stream.',
+    caption: 'VIP candlelit penthouse suite ready before tonight’s live fan request stream.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1600&q=90',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
+    mediaUrl: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=1600&q=90',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=800&q=80',
     visibility: 'PUBLIC',
     isPublicPreview: true,
     status: 'PUBLISHED',
@@ -1065,10 +1192,10 @@ const SEED_POSTS: PostItem[] = [
     creatorName: 'Ellie',
     creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
     title: 'Late Night Custom Prep Preview',
-    caption: 'Getting ready for custom subscriber requests — DM me yours!',
+    caption: 'Setting the moody crimson neon backdrop for custom subscriber requests.',
     mediaType: 'VIDEO',
     mediaUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=800&q=80',
     previewUrl: 'https://media.w3.org/2010/05/video/movie_300.mp4',
     videoDuration: '1:05',
     visibility: 'PUBLIC',
@@ -1110,8 +1237,8 @@ const SEED_POSTS: PostItem[] = [
     title: 'Subscribers Only: Private Satin Gallery',
     caption: 'Full uncensored photo set exclusively for active subscribers.',
     mediaType: 'IMAGE',
-    mediaUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=1600&q=95',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=70',
+    mediaUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1600&q=95',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=70',
     visibility: 'SUBSCRIBER_ONLY',
     isPublicPreview: false,
     status: 'PUBLISHED',
@@ -1157,7 +1284,7 @@ const SEED_USERS: UserRecord[] = [
     email: 'creator@themirage.vip',
     role: 'CREATOR',
     status: 'ACTIVE',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    avatar: '/assets/creators/luna-rae/avatar.jpg',
     bio: 'Fashion model, fitness enthusiast and creative visual storyteller.',
     ageVerified: true,
     createdAt: '2026-10-08T10:00:00Z',
@@ -1169,7 +1296,7 @@ const SEED_USERS: UserRecord[] = [
     email: 'sophie@themirage.vip',
     role: 'CREATOR',
     status: 'ACTIVE',
-    avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     bio: 'Cosplay artist, designer, and studio creator.',
     ageVerified: true,
     createdAt: '2026-10-12T10:00:00Z',
@@ -1271,8 +1398,8 @@ const SEED_CREATORS: CreatorRecord[] = [
     userId: 'c1',
     name: 'Luna Rae',
     handle: 'luna-rae',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80',
+    avatar: '/assets/creators/luna-rae/avatar.jpg',
+    banner: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1400&q=80',
     bio: 'Fashion model, fitness enthusiast and creative visual storyteller. Sharing my exclusive lifestyle, behind the scenes, and direct chat moments with you.',
     category: 'Popular',
     monthlyPrice: 9.99,
@@ -1287,8 +1414,8 @@ const SEED_CREATORS: CreatorRecord[] = [
     userId: 'c2',
     name: 'Sophie Lee',
     handle: 'sophie-lee',
-    avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1400&q=80',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+    banner: 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=1400&q=80',
     bio: 'Cosplay designer, editorial stylist, and studio creator. Exclusive looks, photo shoots, and custom video sets available for subscribers.',
     category: 'Cosplay',
     monthlyPrice: 9.99,
@@ -1304,7 +1431,7 @@ const SEED_CREATORS: CreatorRecord[] = [
     name: 'Mia Carter',
     handle: 'mia-carter',
     avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80',
+    banner: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80',
     bio: 'Lifestyle creator, wellness guide, and everyday glamour enthusiast. Join my private community for daily looks, personal vlogs, and 1-on-1 chats.',
     category: 'Lifestyle',
     monthlyPrice: 7.99,
@@ -1320,7 +1447,7 @@ const SEED_CREATORS: CreatorRecord[] = [
     name: 'Zara Khan',
     handle: 'zara-khan',
     avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80',
+    banner: 'https://images.unsplash.com/photo-1682686580950-960d1d513532?auto=format&fit=crop&w=1400&q=80',
     bio: 'Luxury fetish & editorial creator. Unlock private after-dark galleries, 4K sunset shoots, and behind-the-scenes clips.',
     category: 'Fetish',
     monthlyPrice: 12.99,
@@ -1352,7 +1479,7 @@ const SEED_CREATORS: CreatorRecord[] = [
     name: 'Aria Vance',
     handle: 'aria-vance',
     avatar: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80',
+    banner: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1400&q=80',
     bio: 'Rising visual artist and fashion editorial muse on The Mirage.',
     category: 'New',
     monthlyPrice: 10.99,
@@ -1368,7 +1495,7 @@ const SEED_CREATORS: CreatorRecord[] = [
     name: 'Chloe Bennett',
     handle: 'chloe-bennett',
     avatar: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80',
+    banner: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1400&q=80',
     bio: 'Curated lifestyle & city portraits creator.',
     category: 'Nearby',
     monthlyPrice: 6.99,
@@ -1384,7 +1511,7 @@ const SEED_CREATORS: CreatorRecord[] = [
     name: 'Elena Rostova',
     handle: 'elena-rostova',
     avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80',
+    banner: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=1400&q=80',
     bio: 'Exclusive VIP mature art & private gallery creator.',
     category: 'Mature',
     monthlyPrice: 14.99,
@@ -1400,7 +1527,7 @@ const SEED_CREATORS: CreatorRecord[] = [
     name: 'Ellie',
     handle: 'ellie',
     avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80',
-    banner: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1400&q=80',
+    banner: 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=1400&q=80',
     bio: 'Welcome to Ellie’s world on The Mirage. Unlock exclusive after-dark glamour, fetish editorial sets, 4K clips, and custom private chat.',
     category: 'Fetish',
     monthlyPrice: 9.99,
@@ -1438,7 +1565,7 @@ const SEED_SUBSCRIPTIONS: SubscriptionRecord[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     price: 9.99,
     status: 'ACTIVE',
     startDate: '2026-10-21T11:45:00Z',
@@ -1452,7 +1579,7 @@ const SEED_SUBSCRIPTIONS: SubscriptionRecord[] = [
     creatorId: 'c2',
     creatorHandle: 'sophie-lee',
     creatorName: 'Sophie Lee',
-    creatorAvatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     price: 9.99,
     status: 'ACTIVE',
     startDate: '2026-10-18T10:00:00Z',
@@ -1466,7 +1593,7 @@ const SEED_SUBSCRIPTIONS: SubscriptionRecord[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     price: 9.99,
     status: 'ACTIVE',
     startDate: '2026-10-14T10:00:00Z',
@@ -1480,7 +1607,7 @@ const SEED_SUBSCRIPTIONS: SubscriptionRecord[] = [
     creatorId: 'c1',
     creatorHandle: 'luna-rae',
     creatorName: 'Luna Rae',
-    creatorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    creatorAvatar: '/assets/creators/luna-rae/avatar.jpg',
     price: 9.99,
     status: 'ACTIVE',
     startDate: '2026-10-16T10:00:00Z',
@@ -1836,6 +1963,99 @@ function getDb(): MirageDbState {
           migrated = true;
         }
       });
+
+      // Auto-align legacy mixed stock media URLs across persisted creator profiles and seeded posts
+      const LEGACY_MIXED_MEDIA_PREFIXES = [
+        'photo-1534528741775',
+        'photo-1524504388940',
+        'photo-1517841905240',
+        'photo-1494790108377',
+        'photo-1529626455594',
+        'photo-1531746020798',
+        'photo-1508214751196',
+        'photo-1544005313',
+        'photo-1518611012118',
+        'photo-1509631179647',
+        'photo-1514525253161',
+        'photo-1507525428034',
+        'photo-1517838277536',
+        'commondatastorage.googleapis.com',
+      ];
+      const isLegacyMediaUrl = (url?: string) =>
+        typeof url === 'string' && LEGACY_MIXED_MEDIA_PREFIXES.some((prefix) => url.includes(prefix));
+
+      hydrated.creators.forEach((creator) => {
+        const seedCreator = base.creators.find((sc) => sc.id === creator.id || sc.handle === creator.handle);
+        if (!seedCreator) return;
+        if (creator.avatar !== seedCreator.avatar && isLegacyMediaUrl(creator.avatar)) {
+          creator.avatar = seedCreator.avatar;
+          migrated = true;
+        }
+        if (creator.banner !== seedCreator.banner && isLegacyMediaUrl(creator.banner)) {
+          creator.banner = seedCreator.banner;
+          migrated = true;
+        }
+      });
+
+      hydrated.users.forEach((user) => {
+        const seedUser = base.users.find((su) => su.id === user.id);
+        if (seedUser?.avatar && user.avatar !== seedUser.avatar && isLegacyMediaUrl(user.avatar)) {
+          user.avatar = seedUser.avatar;
+          migrated = true;
+        }
+      });
+
+      hydrated.posts.forEach((post) => {
+        const seedPost = base.posts.find((sp) => sp.id === post.id);
+        if (!seedPost) return;
+        if (post.creatorAvatar !== seedPost.creatorAvatar && isLegacyMediaUrl(post.creatorAvatar)) {
+          post.creatorAvatar = seedPost.creatorAvatar;
+          migrated = true;
+        }
+        if (post.mediaUrl !== seedPost.mediaUrl && isLegacyMediaUrl(post.mediaUrl)) {
+          post.mediaUrl = seedPost.mediaUrl;
+          if (post.title !== seedPost.title) post.title = seedPost.title;
+          if (post.caption !== seedPost.caption) post.caption = seedPost.caption;
+          migrated = true;
+        }
+        if (post.thumbnailUrl !== seedPost.thumbnailUrl && isLegacyMediaUrl(post.thumbnailUrl)) {
+          post.thumbnailUrl = seedPost.thumbnailUrl;
+          migrated = true;
+        }
+        if (seedPost.previewUrl && post.previewUrl !== seedPost.previewUrl && isLegacyMediaUrl(post.previewUrl)) {
+          post.previewUrl = seedPost.previewUrl;
+          migrated = true;
+        }
+      });
+
+      // Add initial preview posts for creators c6-c8 only if they currently have no posts at all
+      ['c6', 'c7', 'c8'].forEach((cid) => {
+        if (!hydrated.posts.some((p) => p.creatorId === cid)) {
+          base.posts
+            .filter((sp) => sp.creatorId === cid)
+            .forEach((sp) => {
+              hydrated.posts.push(sp);
+              migrated = true;
+            });
+        }
+      });
+
+      hydrated.subscriptions.forEach((sub) => {
+        const seedCreator = base.creators.find((sc) => sc.id === sub.creatorId || sc.handle === sub.creatorHandle);
+        if (seedCreator && sub.creatorAvatar !== seedCreator.avatar && isLegacyMediaUrl(sub.creatorAvatar)) {
+          sub.creatorAvatar = seedCreator.avatar;
+          migrated = true;
+        }
+      });
+
+      hydrated.follows.forEach((fol) => {
+        const seedCreator = base.creators.find((sc) => sc.id === fol.creatorId || sc.handle === fol.creatorHandle);
+        if (seedCreator && fol.creatorAvatar !== seedCreator.avatar && isLegacyMediaUrl(fol.creatorAvatar)) {
+          fol.creatorAvatar = seedCreator.avatar;
+          migrated = true;
+        }
+      });
+
       if (migrated) saveDb(hydrated);
 
       globalThis.__mirageDb = hydrated;
@@ -2159,8 +2379,8 @@ export function registerNewUser(params: {
     }
   }
 
-  const defaultAvatar = 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80';
-  const defaultBanner = 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80';
+  const defaultAvatar = '';
+  const defaultBanner = 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=1400&q=80';
 
   const newUser: UserRecord = {
     id: userId,
@@ -2272,8 +2492,8 @@ export function updateUserAdmin(
       userId: user.id,
       name: user.name,
       handle: existingHandle ? `${user.username}-${Date.now().toString().slice(-4)}` : user.username,
-      avatar: user.avatar || 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80',
-      banner: user.banner || 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=80',
+      avatar: user.avatar || '',
+      banner: user.banner || 'https://images.unsplash.com/photo-1644135151632-05e0611d473d?auto=format&fit=crop&w=1400&q=80',
       bio: user.bio || `Official Mirage profile for ${user.name}.`,
       category: 'New',
       monthlyPrice: 9.99,
