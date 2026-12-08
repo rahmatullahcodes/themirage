@@ -33,11 +33,15 @@ import {
   UserCheck,
   Trash2,
   Play,
+  Share2,
+  Copy,
+  Link2,
 } from 'lucide-react';
 import { calculateCommission } from '@/lib/commission';
 import PanelSidebar from '@/components/PanelSidebar';
 import PanelHeader from '@/components/PanelHeader';
 import { ActionIconBtn, PanelModal, ConfirmActionModal, MediaThumb, ImageAssetInput } from '@/components/PanelUi';
+import ShareProfileModal, { copyTextToClipboard } from '@/components/ShareProfileModal';
 import { fetchCurrentSessionUser, getAuthHeaders, ClientSessionUser } from '@/lib/clientAuth';
 
 const CREATOR_CATEGORIES = ['Popular', 'New', 'Nearby', 'Fitness', 'Lifestyle', 'Fetish', 'Cosplay', 'Mature'];
@@ -55,6 +59,32 @@ export default function CreatorStudioPage() {
     username: '',
   });
   const [studioNotice, setStudioNotice] = useState<string | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [profileShareUrl, setProfileShareUrl] = useState('');
+
+  useEffect(() => {
+    if (!creatorUser.username) return;
+    const handleSlug = encodeURIComponent(creatorUser.username.replace(/^@/, ''));
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      setProfileShareUrl(`${window.location.origin}/creator/${handleSlug}`);
+    } else {
+      setProfileShareUrl(`https://themirage.world/creator/${handleSlug}`);
+    }
+  }, [creatorUser.username]);
+
+  const handleCopyProfileLink = async () => {
+    const targetUrl =
+      profileShareUrl || `https://themirage.world/creator/${encodeURIComponent(creatorUser.username || 'luna-rae')}`;
+    const ok = await copyTextToClipboard(targetUrl);
+    if (ok) {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2400);
+      showToast('Profile link copied! Ready to share on Instagram, WhatsApp & socials.');
+    } else {
+      setShowShareModal(true);
+    }
+  };
 
   const authHeaders = () => getAuthHeaders();
   const authJsonHeaders = () => ({ 'Content-Type': 'application/json', ...getAuthHeaders() });
@@ -904,6 +934,26 @@ export default function CreatorStudioPage() {
                   <span>View Profile</span>
                   <ExternalLink className="w-3.5 h-3.5 text-[#f5d77f]" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={handleCopyProfileLink}
+                  className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                    linkCopied
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                      : 'bg-[#161622] hover:bg-[#1e1e2e] border-[#2d2d40] text-[#cbd5e1]'
+                  }`}
+                >
+                  {linkCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5 text-[#f5d77f]" />}
+                  <span>{linkCopied ? 'Copied!' : 'Copy Link'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowShareModal(true)}
+                  className="px-3 py-2 rounded-xl bg-[#181826] hover:bg-[#222234] border border-[#d4af37]/40 text-xs font-semibold text-[#f5d77f] flex items-center gap-1.5 transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share</span>
+                </button>
               </div>
             </div>
           </div>
@@ -1899,6 +1949,41 @@ export default function CreatorStudioPage() {
                 </p>
               </div>
 
+              {/* Instagram-style Bio & Share Link Card */}
+              <div className="p-4 rounded-2xl bg-[#151520] border border-[#d4af37]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#f5d77f]">
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Public Profile &amp; Bio Link</span>
+                  </div>
+                  <p className="text-xs font-mono text-[#cbd5e1] truncate mt-1">
+                    {profileShareUrl || `https://themirage.world/creator/${creatorUser.username}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyProfileLink}
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                      linkCopied
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        : 'bg-[#1c1c28] hover:bg-[#252536] border-[#2e2e40] text-white'
+                    }`}
+                  >
+                    {linkCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5 text-[#f5d77f]" />}
+                    <span>{linkCopied ? 'Copied!' : 'Copy Link'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowShareModal(true)}
+                    className="px-3.5 py-2 rounded-xl gold-button text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share Profile</span>
+                  </button>
+                </div>
+              </div>
+
               {priceSaveSuccess && (
                 <div className="p-3.5 rounded-xl bg-green-950/60 border border-green-500/40 text-green-300 text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
@@ -2385,6 +2470,19 @@ export default function CreatorStudioPage() {
             setConfirmBusy(false);
             setConfirmModal(null);
           }
+        }}
+      />
+
+      {/* Creator Share Profile Modal */}
+      <ShareProfileModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        creator={{
+          name: profileName || creatorUser.name,
+          handle: creatorUser.username,
+          avatar: profileAvatar,
+          category: profileCategory,
+          isVerified: true,
         }}
       />
     </div>

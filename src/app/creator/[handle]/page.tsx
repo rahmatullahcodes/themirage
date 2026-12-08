@@ -23,9 +23,11 @@ import {
   Maximize2,
   Volume2,
   MessageSquare,
+  Share2,
 } from 'lucide-react';
 import SubscribeModal from '@/components/SubscribeModal';
 import PurchaseContentModal from '@/components/PurchaseContentModal';
+import ShareProfileModal from '@/components/ShareProfileModal';
 import { MediaThumb } from '@/components/PanelUi';
 import { fetchCurrentSessionUser, getAuthHeaders } from '@/lib/clientAuth';
 
@@ -83,6 +85,7 @@ function CreatorProfileContent() {
   const [isFollowing, setIsFollowing] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [selectedPurchasePost, setSelectedPurchasePost] = useState<PostItem | null>(null);
 
   // Lightbox & Video Player modal states for public previews
@@ -408,6 +411,19 @@ function CreatorProfileContent() {
         />
       )}
 
+      {/* Share Creator Profile Modal */}
+      <ShareProfileModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        creator={{
+          name: creator.name,
+          handle: creator.handle,
+          avatar: creator.avatar,
+          category: creator.category,
+          isVerified: creator.isVerified,
+        }}
+      />
+
       {/* Individual Content Purchase Modal */}
       {selectedPurchasePost && (
         <PurchaseContentModal
@@ -690,6 +706,16 @@ function CreatorProfileContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(true)}
+                aria-label="Share Creator Profile"
+                title="Copy & Share Profile Link"
+                className="px-4 py-2.5 rounded-full bg-[#161622] hover:bg-[#1e1e2e] border border-[#2d2d40] hover:border-[#d4af37]/50 text-xs font-semibold text-[#cbd5e1] hover:text-[#f5d77f] flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share</span>
+              </button>
               <Link
                 href={`/chat?creator=${encodeURIComponent(cleanHandle)}`}
                 className="px-4 py-2.5 rounded-full bg-[#161622] hover:bg-[#1e1e2e] border border-[#d4af37]/40 text-xs font-semibold text-[#f5d77f] flex items-center justify-center gap-1.5 transition-colors"
