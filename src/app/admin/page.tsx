@@ -47,6 +47,7 @@ import {
 import PanelSidebar from '@/components/PanelSidebar';
 import PanelHeader from '@/components/PanelHeader';
 import { ActionIconBtn, PanelModal, ConfirmActionModal, MediaThumb, ImageAssetInput } from '@/components/PanelUi';
+import PasswordInput from '@/components/PasswordInput';
 import { fetchCurrentSessionUser, getAuthHeaders, ClientSessionUser } from '@/lib/clientAuth';
 
 const CREATOR_CATEGORIES = ['Popular', 'New', 'Nearby', 'Fitness', 'Lifestyle', 'Fetish', 'Cosplay', 'Mature'];
@@ -2566,22 +2567,20 @@ export default function AdminPanelPage() {
                     </div>
                     <div>
                       <label className="block font-semibold text-[#8e8e9e] mb-1.5">PayRam Project API-Key</label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={payramApiKey}
                         onChange={(e) => setPayramApiKey(e.target.value)}
                         placeholder="Paste API-Key from PayRam dashboard"
-                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                        inputClassName="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono focus:outline-none focus:border-[#d4af37]"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold text-[#8e8e9e] mb-1.5">Webhook Signing Secret (Optional Extra Security)</label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={payramWebhookSecret}
                         onChange={(e) => setPayramWebhookSecret(e.target.value)}
                         placeholder="HMAC webhook secret (if different from API-Key)"
-                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                        inputClassName="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono focus:outline-none focus:border-[#d4af37]"
                       />
                     </div>
                   </div>
@@ -2711,12 +2710,11 @@ export default function AdminPanelPage() {
                       <label className="block font-semibold text-[#8e8e9e] mb-1.5">
                         Mailbox Password {smtpHasPassword && <span className="text-emerald-400 font-normal">(Saved)</span>}
                       </label>
-                      <input
-                        type="password"
+                      <PasswordInput
                         value={smtpPass}
                         onChange={(e) => setSmtpPass(e.target.value)}
                         placeholder={smtpHasPassword ? '•••••••• (leave blank to keep current)' : 'Enter support@themirage.world mailbox password'}
-                        className="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono"
+                        inputClassName="w-full px-3.5 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-mono focus:outline-none focus:border-[#d4af37]"
                       />
                     </div>
                     <div>
@@ -3319,14 +3317,13 @@ export default function AdminPanelPage() {
               </div>
               <div>
                 <label className="block text-[#8e8e9e] mb-1">Initial Password</label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   minLength={6}
                   value={createCreatorForm.password}
                   onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, password: e.target.value })}
                   placeholder="Min 6 characters"
-                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                  inputClassName="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white focus:outline-none focus:border-[#d4af37]"
                 />
               </div>
             </div>
@@ -3442,14 +3439,13 @@ export default function AdminPanelPage() {
               </div>
               <div>
                 <label className="block text-[#8e8e9e] mb-1">Password</label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   minLength={6}
                   value={createUserForm.password}
                   onChange={(e) => setCreateUserForm({ ...createUserForm, password: e.target.value })}
                   placeholder="Min 6 characters"
-                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                  inputClassName="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white focus:outline-none focus:border-[#d4af37]"
                 />
               </div>
             </div>
