@@ -41,7 +41,7 @@ export default function FeaturedCreatorCard({
         {image ? (
           <img
             src={image}
-            alt={name}
+            alt={`${name} (@${safeHandle}) — ${category} Creator on The Mirage World`}
             className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

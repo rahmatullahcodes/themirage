@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import AgeGateModal from '@/components/AgeGateModal';
 import AppLayoutWrapper from '@/components/AppLayoutWrapper';
+import JsonLd from '@/components/JsonLd';
+import { CORE_PLATFORM_KEYWORDS, SITE_NAME, SITE_URL } from '@/lib/seo';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -10,14 +12,22 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://themirage.world'),
-  applicationName: 'The Mirage World',
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: 'The Mirage World — Real People. Exclusive Content. Your World.',
-    template: '%s | The Mirage World',
+    default: 'The Mirage World — Exclusive Creator Subscriptions, PPV Media & 1-on-1 Chat',
+    template: `%s | ${SITE_NAME}`,
   },
   description:
-    'The Mirage World is a premium creator subscription platform connecting verified creators with subscribers. Real-time messaging, pay-per-view media, and exclusive content.',
+    'Join The Mirage World to subscribe to verified creators, unlock private pay-per-view photos and 4K videos, send custom requests, and chat 1-on-1 with 85% creator revenue.',
+  keywords: CORE_PLATFORM_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: 'Creator Economy & Entertainment',
+  formatDetection: {
+    telephone: false,
+  },
   robots: {
     index: true,
     follow: true,
@@ -43,11 +53,12 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    url: 'https://themirage.world/',
-    siteName: 'The Mirage World',
-    title: 'The Mirage World — Real People. Exclusive Content. Your World.',
+    locale: 'en_US',
+    url: `${SITE_URL}/`,
+    siteName: SITE_NAME,
+    title: 'The Mirage World — Exclusive Creator Subscriptions, PPV Media & 1-on-1 Chat',
     description:
-      'The Mirage World is a premium creator subscription platform. Subscribe to verified creators for exclusive content, real-time messaging, and pay-per-view media.',
+      'Subscribe to verified creators for exclusive photo & video feeds, pay-per-view unlocks, custom commissions, and encrypted 1-on-1 messaging.',
     images: [
       {
         url: '/assets/og-mirage.png',
@@ -60,9 +71,9 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     site: '@TheMirageWorld',
-    title: 'The Mirage World — Real People. Exclusive Content. Your World.',
+    title: 'The Mirage World — Exclusive Creator Subscriptions, PPV Media & 1-on-1 Chat',
     description:
-      'Subscribe to verified creators for exclusive content, real-time chat, and pay-per-view media on The Mirage World.',
+      'Subscribe to verified creators for exclusive content, real-time 1-on-1 chat, custom requests, and pay-per-view media on The Mirage World.',
     images: ['/assets/og-mirage.png'],
   },
 };
@@ -72,24 +83,42 @@ const structuredData = {
   '@graph': [
     {
       '@type': 'WebSite',
-      '@id': 'https://themirage.world/#website',
-      url: 'https://themirage.world/',
-      name: 'The Mirage World',
-      alternateName: ['The Mirage'],
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      alternateName: ['The Mirage', 'themirage.world'],
       description:
         'Premium creator subscription platform connecting verified creators with subscribers worldwide.',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${SITE_URL}/explore?q={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
     },
     {
       '@type': 'Organization',
-      '@id': 'https://themirage.world/#organization',
-      name: 'The Mirage World',
-      url: 'https://themirage.world/',
+      '@id': `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      email: 'support@themirage.world',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://themirage.world/icon-512.png',
+        url: `${SITE_URL}/icon-512.png`,
         width: 512,
         height: 512,
       },
+      contactPoint: [
+        {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: 'support@themirage.world',
+          url: `${SITE_URL}/support`,
+          availableLanguage: ['English'],
+        },
+      ],
     },
   ],
 };
@@ -109,10 +138,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-        />
+        <JsonLd data={structuredData} />
       </head>
       <body className="bg-[#08080a] text-[#f8f9fa] min-h-screen flex flex-col antialiased selection:bg-[#d4af37]/30 selection:text-white">
         <AgeGateModal />

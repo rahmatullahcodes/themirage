@@ -1731,6 +1731,48 @@ async function runTests() {
   console.log('✓ Test 29: Public 150K Active Members & Super Admin Followers/Likes/Catalog Metrics Management verified');
   passed++;
 
+  // 30. Full Multi-Page SEO, High-Ranking Keywords, Schema.org JSON-LD, Web Manifest & Noindex Enforcement
+  const manifestRes = await request('GET', '/manifest.webmanifest');
+  assert.strictEqual(manifestRes.status, 200, 'GET /manifest.webmanifest must return 200 OK');
+  assert.ok(manifestRes.data && manifestRes.data.name === 'The Mirage World', 'Manifest must include site name');
+
+  const publicSeoChecks = [
+    { path: '/', canonical: 'https://themirage.world/', schema: ['WebSite', 'SearchAction', 'Organization', 'ItemList'], keyword: 'creator subscription platform' },
+    { path: '/explore', canonical: 'https://themirage.world/explore', schema: ['CollectionPage', 'BreadcrumbList'], keyword: 'explore content creators' },
+    { path: '/creators', canonical: 'https://themirage.world/creators', schema: ['CollectionPage', 'ItemList', 'BreadcrumbList'], keyword: 'verified creators directory' },
+    { path: '/pricing', canonical: 'https://themirage.world/pricing', schema: ['OfferCatalog', 'BreadcrumbList'], keyword: '85% creator payout' },
+    { path: '/about', canonical: 'https://themirage.world/about', schema: ['AboutPage', 'BreadcrumbList'], keyword: 'about The Mirage World' },
+    { path: '/blog', canonical: 'https://themirage.world/blog', schema: ['Blog', 'BreadcrumbList'], keyword: 'creator monetization blog' },
+    { path: '/support', canonical: 'https://themirage.world/support', schema: ['FAQPage', 'BreadcrumbList'], keyword: 'PayRam crypto checkout help' },
+    { path: '/terms', canonical: 'https://themirage.world/terms', schema: ['WebPage', 'BreadcrumbList'], keyword: 'terms of service' },
+    { path: '/privacy', canonical: 'https://themirage.world/privacy', schema: ['WebPage', 'BreadcrumbList'], keyword: 'privacy policy' },
+    { path: '/content-policy', canonical: 'https://themirage.world/content-policy', schema: ['WebPage', 'BreadcrumbList'], keyword: '18+ creator compliance' },
+    { path: '/creator/luna-rae', canonical: 'https://themirage.world/creator/luna-rae', schema: ['ProfilePage', 'Person', 'FollowAction', 'Offer', 'BreadcrumbList'], keyword: 'Luna Rae' },
+    { path: '/creators/luna-rae', canonical: 'https://themirage.world/creator/luna-rae', schema: ['ProfilePage', 'Person'], keyword: 'Luna Rae' },
+  ];
+
+  for (const check of publicSeoChecks) {
+    const res = await request('GET', check.path);
+    assert.strictEqual(res.status, 200, `SEO route ${check.path} must return 200`);
+    const html = typeof res.data === 'string' ? res.data : '';
+    assert.ok(html.includes(check.canonical), `${check.path} missing canonical URL ${check.canonical}`);
+    assert.ok(html.includes('name="keywords"') && html.toLowerCase().includes(check.keyword.toLowerCase()), `${check.path} missing keyword "${check.keyword}"`);
+    assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:card"'), `${check.path} missing OG/Twitter tags`);
+    for (const sType of check.schema) {
+      assert.ok(html.includes(sType), `${check.path} missing JSON-LD schema marker ${sType}`);
+    }
+  }
+
+  for (const noindexRoute of ['/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/chat', '/creator-studio', '/admin', '/checkout/status']) {
+    const res = await request('GET', noindexRoute);
+    assert.strictEqual(res.status, 200, `Private/auth route ${noindexRoute} must return 200`);
+    const headHtml = typeof res.data === 'string' ? res.data.split('</head>')[0] : '';
+    assert.ok(headHtml.includes('noindex'), `${noindexRoute} must enforce noindex meta tag`);
+  }
+
+  console.log(`✓ Test 30: Full SEO (${publicSeoChecks.length} public pages + 9 noindex routes + JSON-LD + keywords + manifest) verified`);
+  passed++;
+
   console.log('\n================================================================');
   console.log(` ALL ${passed}/${passed} FULL-STACK E2E API & BACKEND TESTS PASSED! ✓`);
   console.log('================================================================');
