@@ -3067,37 +3067,7 @@ export default function AdminPanelPage() {
               </div>
             </div>
             <div className="flex items-center justify-between pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[#8e8e9e] mb-1">
-                  Initial Followers ({formatCompactCount(Number(createCreatorForm.followersCount || 0))})
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={createCreatorForm.followersCount ?? '0'}
-                  onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, followersCount: e.target.value })}
-                  placeholder="e.g. 120000"
-                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[#8e8e9e] mb-1">
-                  Initial Profile Likes ({formatCompactCount(Number(createCreatorForm.likesCount || 0))})
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={createCreatorForm.likesCount ?? '0'}
-                  onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, likesCount: e.target.value })}
-                  placeholder="e.g. 250000"
-                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
-                />
-              </div>
-            </div>
-            <label className="flex items-center gap-2 text-white cursor-pointer">
+              <label className="flex items-center gap-2 text-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editCreatorForm.isVerified}
