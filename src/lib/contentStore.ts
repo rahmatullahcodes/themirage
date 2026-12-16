@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { calculateCommission } from './commission';
+import { formatCompactCount } from './formatStats';
 
 export type MediaType = 'IMAGE' | 'VIDEO' | 'AUDIO';
 export type Visibility = 'PUBLIC' | 'SUBSCRIBER_ONLY' | 'PURCHASE_ONLY';
@@ -146,6 +147,7 @@ export interface PendingPaymentRecord {
 export interface PlatformSettingsRecord {
   creatorCommissionPercent: number;
   platformCommissionPercent: number;
+  activeMembersDisplayCount?: number;
   paymentGatewayMode?: PaymentGatewayMode;
   payramBaseUrl?: string;
   payramApiKey?: string;
@@ -1828,6 +1830,7 @@ const SEED_REPORTS: ContentReportRecord[] = [
 const DEFAULT_SETTINGS: PlatformSettingsRecord = {
   creatorCommissionPercent: 85,
   platformCommissionPercent: 15,
+  activeMembersDisplayCount: 150000,
   paymentGatewayMode: 'AUTO',
   payramBaseUrl: 'https://pay.themirage.world',
   payramApiKey: '',
@@ -2145,11 +2148,19 @@ export function getSanitizedPlatformSettings(): PlatformSettingsRecord & { hasSm
   };
 }
 
+function parseNonNegativeCount(val: unknown): number | null {
+  if (val === undefined || val === null || val === '') return null;
+  const num = Number(val);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return Math.min(100_000_000, Math.round(num));
+}
+
 export function updatePlatformSettings(
   input:
     | number
     | {
         creatorCommissionPercent?: number;
+        activeMembersDisplayCount?: number;
         paymentGatewayMode?: PaymentGatewayMode;
         payramBaseUrl?: string;
         payramApiKey?: string;
@@ -2168,6 +2179,12 @@ export function updatePlatformSettings(
     payload.creatorCommissionPercent !== undefined
       ? Math.min(95, Math.max(50, Math.round(Number(payload.creatorCommissionPercent) || 85)))
       : db.settings.creatorCommissionPercent;
+
+  const parsedMembersDisplay = parseNonNegativeCount(payload.activeMembersDisplayCount);
+  const nextActiveMembersDisplay =
+    parsedMembersDisplay !== null
+      ? parsedMembersDisplay
+      : db.settings.activeMembersDisplayCount ?? DEFAULT_SETTINGS.activeMembersDisplayCount;
 
   const nextMode: PaymentGatewayMode =
     payload.paymentGatewayMode === 'PAYRAM' ||
@@ -2193,6 +2210,7 @@ export function updatePlatformSettings(
     ...db.settings,
     creatorCommissionPercent: nextCommission,
     platformCommissionPercent: 100 - nextCommission,
+    activeMembersDisplayCount: nextActiveMembersDisplay,
     paymentGatewayMode: nextMode,
     payramBaseUrl:
       payload.payramBaseUrl !== undefined
@@ -2546,6 +2564,8 @@ export function registerNewUser(params: {
   banner?: string;
   category?: string;
   isVerified?: boolean;
+  followersCount?: number;
+  likesCount?: number;
   status?: AccountStatus;
   exactHandle?: boolean;
 }): { success: boolean; user?: UserRecord; creator?: CreatorRecord; error?: string } {
@@ -2619,8 +2639,8 @@ export function registerNewUser(params: {
       category: params.category?.trim() || 'New',
       monthlyPrice: Number(params.monthlyPrice) > 0 ? Number(Number(params.monthlyPrice).toFixed(2)) : 9.99,
       isVerified: Boolean(params.isVerified),
-      followersCount: 0,
-      likesCount: 0,
+      followersCount: parseNonNegativeCount(params.followersCount) ?? 0,
+      likesCount: parseNonNegativeCount(params.likesCount) ?? 0,
       status: assignedStatus,
       createdAt: now,
     };
@@ -2765,9 +2785,7 @@ export function updateUserProfile(
 }
 
 export function formatFollowerLabel(count: number): string {
-  if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
-  if (count >= 1000) return `${Math.round(count / 1000)}K`;
-  return String(count);
+  return formatCompactCount(count);
 }
 
 export function listAllCreators(filters?: {
@@ -2826,9 +2844,17 @@ export function getPublicPlatformStats() {
   const activeCreators = db.creators.filter(c => c.status !== 'SUSPENDED');
   const activeCreatorIds = new Set(activeCreators.map(c => c.id));
   const prices = activeCreators.map(c => Number(c.monthlyPrice)).filter(p => Number.isFinite(p) && p > 0);
+  const realActiveMembers = db.users.filter(u => u.status !== 'SUSPENDED').length;
+  const configuredMembers = parseNonNegativeCount(db.settings.activeMembersDisplayCount);
+  const baseDisplayMembers =
+    configuredMembers !== null ? configuredMembers : DEFAULT_SETTINGS.activeMembersDisplayCount ?? 150000;
+  const totalMembers =
+    baseDisplayMembers > 0 ? Math.max(baseDisplayMembers, realActiveMembers) : realActiveMembers;
   return {
     totalCreators: activeCreators.length,
-    totalMembers: db.users.filter(u => u.status !== 'SUSPENDED').length,
+    totalMembers,
+    totalMembersFormatted: formatFollowerLabel(totalMembers),
+    realTotalMembers: realActiveMembers,
     totalPosts: db.posts.filter(p => p.status === 'PUBLISHED' && activeCreatorIds.has(p.creatorId)).length,
     creatorCommissionPercent: db.settings.creatorCommissionPercent,
     platformCommissionPercent: db.settings.platformCommissionPercent,
@@ -2878,6 +2904,8 @@ export function updateCreatorAdmin(
     avatar?: string;
     banner?: string;
     isVerified?: boolean;
+    followersCount?: number;
+    likesCount?: number;
     status?: AccountStatus;
   }
 ): { success: boolean; creator?: CreatorRecord; error?: string } {
@@ -2914,6 +2942,16 @@ export function updateCreatorAdmin(
   if (updates.avatar !== undefined) creator.avatar = updates.avatar.trim();
   if (updates.banner !== undefined) creator.banner = updates.banner.trim();
   if (updates.isVerified !== undefined) creator.isVerified = Boolean(updates.isVerified);
+  if (updates.followersCount !== undefined) {
+    const nextFollowers = parseNonNegativeCount(updates.followersCount);
+    if (nextFollowers === null) return { success: false, error: 'Followers count must be a non-negative number' };
+    creator.followersCount = nextFollowers;
+  }
+  if (updates.likesCount !== undefined) {
+    const nextLikes = parseNonNegativeCount(updates.likesCount);
+    if (nextLikes === null) return { success: false, error: 'Likes count must be a non-negative number' };
+    creator.likesCount = nextLikes;
+  }
   if (updates.status === 'ACTIVE' || updates.status === 'SUSPENDED') {
     creator.status = updates.status;
   }
@@ -4025,11 +4063,28 @@ export function setPostStatusAdmin(postId: string, status: PostStatus): { succes
 
 export function updatePostAdmin(
   postId: string,
-  updates: Partial<Pick<PostItem, 'price' | 'status' | 'title' | 'caption' | 'thumbnailUrl' | 'mediaUrl' | 'mediaType' | 'visibility' | 'isPublicPreview'>>
+  updates: Partial<
+    Pick<
+      PostItem,
+      'price' | 'status' | 'title' | 'caption' | 'thumbnailUrl' | 'mediaUrl' | 'mediaType' | 'visibility' | 'isPublicPreview' | 'likeCount'
+    >
+  >
 ): { success: boolean; post?: PostItem; error?: string } {
-  const post = getDb().posts.find(p => p.id === postId);
+  const db = getDb();
+  const post = db.posts.find(p => p.id === postId);
   if (!post) return { success: false, error: 'Post not found' };
-  return updatePostDetails(postId, post.creatorId, updates);
+  const result = updatePostDetails(postId, post.creatorId, updates);
+  if (!result.success) return result;
+  if (updates.likeCount !== undefined) {
+    const nextLikes = parseNonNegativeCount(updates.likeCount);
+    if (nextLikes === null) {
+      return { success: false, error: 'Post like count must be a non-negative number' };
+    }
+    post.likeCount = nextLikes;
+    post.updatedAt = new Date().toISOString();
+    saveDb(db);
+  }
+  return { success: true, post };
 }
 
 export function getAdminTransactions(filters?: { type?: string; search?: string }) {

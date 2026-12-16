@@ -1653,6 +1653,84 @@ async function runTests() {
   console.log('✓ Test 28: Creator Fan Inbox Isolation (zero creators in Fan Inbox, creators only in Creators tab) verified');
   passed++;
 
+  // 29. Public Active Members Display (150K default) & Super Admin Metrics Management
+  const initialPubStatsRes = await request('GET', '/api/creators');
+  assert.strictEqual(initialPubStatsRes.status, 200);
+  assert.strictEqual(initialPubStatsRes.data.stats.totalMembers, 150000);
+  assert.strictEqual(initialPubStatsRes.data.stats.totalMembersFormatted, '150K');
+
+  const homeSsrRes = await request('GET', '/');
+  assert.strictEqual(homeSsrRes.status, 200);
+  assert.ok(
+    typeof homeSsrRes.data === 'string' && homeSsrRes.data.includes('150K') && homeSsrRes.data.includes('Active Members'),
+    'Homepage SSR must render 150K Active Members'
+  );
+
+  // Non-admins cannot mutate platform display counters
+  assert.strictEqual(
+    (await request('PATCH', '/api/admin/settings', { activeMembersDisplayCount: 999999 }, lunaAuth)).status,
+    403
+  );
+  assert.strictEqual(
+    (await request('PATCH', '/api/admin/settings', { activeMembersDisplayCount: 999999 }, newSubAuth)).status,
+    403
+  );
+
+  // Admin can update homepage Active Members display count & restore 150K
+  const set250kRes = await request('PATCH', '/api/admin/settings', { activeMembersDisplayCount: 250000 }, adminAuth);
+  assert.strictEqual(set250kRes.status, 200);
+  assert.strictEqual(set250kRes.data.settings.activeMembersDisplayCount, 250000);
+
+  const after250kRes = await request('GET', '/api/creators');
+  assert.strictEqual(after250kRes.data.stats.totalMembers, 250000);
+  assert.strictEqual(after250kRes.data.stats.totalMembersFormatted, '250K');
+
+  const adminOverviewCheck = await request('GET', '/api/admin/overview', null, adminAuth);
+  assert.strictEqual(adminOverviewCheck.status, 200);
+  assert.ok(adminOverviewCheck.data.metrics.totalUsersCount < 1000, 'Admin internal user count must remain real DB count');
+
+  // Setting to 0 switches back to exact DB user count
+  const setZeroRes = await request('PATCH', '/api/admin/settings', { activeMembersDisplayCount: 0 }, adminAuth);
+  assert.strictEqual(setZeroRes.status, 200);
+  const liveCountRes = await request('GET', '/api/creators');
+  assert.strictEqual(liveCountRes.data.stats.totalMembers, liveCountRes.data.stats.realTotalMembers);
+  assert.ok(liveCountRes.data.stats.totalMembers < 1000);
+
+  // Restore 150K default
+  const restore150kRes = await request('PATCH', '/api/admin/settings', { activeMembersDisplayCount: 150000 }, adminAuth);
+  assert.strictEqual(restore150kRes.status, 200);
+  assert.strictEqual((await request('GET', '/api/creators')).data.stats.totalMembersFormatted, '150K');
+
+  // Admin can manage creator followers & likes, while creator self-PATCH ignores spoofed counts
+  const adminFollowersPatch = await request(
+    'PATCH',
+    '/api/admin/creators',
+    { creatorId: 'c1', followersCount: 225000, likesCount: 450000 },
+    adminAuth
+  );
+  assert.strictEqual(adminFollowersPatch.status, 200);
+  assert.strictEqual(adminFollowersPatch.data.creator.followersCount, 225000);
+  assert.strictEqual(adminFollowersPatch.data.creator.likesCount, 450000);
+
+  const creatorSpoofMetrics = await request('PATCH', '/api/creators', { followersCount: 999999, likesCount: 999999 }, lunaAuth);
+  assert.strictEqual(creatorSpoofMetrics.status, 200);
+  const lunaPublicCheck = await request('GET', '/api/creators?handle=luna-rae');
+  assert.strictEqual(lunaPublicCheck.data.creators[0].followers, '225K');
+  assert.strictEqual(lunaPublicCheck.data.creators[0].likes, '450K');
+
+  // Admin can manage individual post likes count from Catalog
+  const adminPostLikesPatch = await request(
+    'PATCH',
+    '/api/admin/catalog',
+    { postId: 'post-luna-prev-img-1', updates: { likeCount: 5400 } },
+    adminAuth
+  );
+  assert.strictEqual(adminPostLikesPatch.status, 200);
+  assert.strictEqual(adminPostLikesPatch.data.post.likeCount, 5400);
+
+  console.log('✓ Test 29: Public 150K Active Members & Super Admin Followers/Likes/Catalog Metrics Management verified');
+  passed++;
+
   console.log('\n================================================================');
   console.log(` ALL ${passed}/${passed} FULL-STACK E2E API & BACKEND TESTS PASSED! ✓`);
   console.log('================================================================');

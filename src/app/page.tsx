@@ -59,6 +59,7 @@ export default function HomePage() {
     initialStats = {
       totalCreators: stats.totalCreators,
       totalMembers: stats.totalMembers,
+      totalMembersFormatted: stats.totalMembersFormatted,
       creatorCommissionPercent: stats.creatorCommissionPercent,
     };
   } catch {}

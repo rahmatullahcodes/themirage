@@ -12,6 +12,7 @@ import {
   Wallet,
   CheckCircle2,
 } from 'lucide-react';
+import { formatCompactCount } from '@/lib/formatStats';
 
 export default function AboutPage() {
   const [stats, setStats] = useState({
@@ -62,8 +63,11 @@ export default function AboutPage() {
             <div className="text-[11px] uppercase tracking-wider text-[#8c8c9e]">Verified Creators</div>
           </div>
           <div className="p-5 rounded-2xl bg-[#101016] border border-[#22222e] text-center space-y-1">
-            <div className="text-2xl sm:text-3xl font-serif font-black text-white">
-              {stats.totalMembers > 0 ? stats.totalMembers : '—'}
+            <div
+              className="text-2xl sm:text-3xl font-serif font-black text-white"
+              title={stats.totalMembers > 0 ? `${stats.totalMembers.toLocaleString()} Active Members` : undefined}
+            >
+              {stats.totalMembers > 0 ? formatCompactCount(stats.totalMembers) : '—'}
             </div>
             <div className="text-[11px] uppercase tracking-wider text-[#8c8c9e]">Active Members</div>
           </div>

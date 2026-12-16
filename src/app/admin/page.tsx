@@ -49,6 +49,7 @@ import PanelHeader from '@/components/PanelHeader';
 import { ActionIconBtn, PanelModal, ConfirmActionModal, MediaThumb, ImageAssetInput } from '@/components/PanelUi';
 import PasswordInput from '@/components/PasswordInput';
 import { fetchCurrentSessionUser, getAuthHeaders, ClientSessionUser } from '@/lib/clientAuth';
+import { formatCompactCount } from '@/lib/formatStats';
 
 const CREATOR_CATEGORIES = ['Popular', 'New', 'Nearby', 'Fitness', 'Lifestyle', 'Fetish', 'Cosplay', 'Mature'];
 
@@ -96,9 +97,10 @@ export default function AdminPanelPage() {
   });
   const [adminProfileSaving, setAdminProfileSaving] = useState(false);
 
-  // Live Commission & PayRam Gateway Config
+  // Live Commission, Public Display Stats & PayRam Gateway Config
   const [creatorCommission, setCreatorCommission] = useState(85);
   const [platformCommission, setPlatformCommission] = useState(15);
+  const [activeMembersDisplayCount, setActiveMembersDisplayCount] = useState('150000');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [paymentGatewayMode, setPaymentGatewayMode] = useState<'AUTO' | 'PAYRAM' | 'SANDBOX'>('AUTO');
   const [payramBaseUrl, setPayramBaseUrl] = useState('https://pay.themirage.world');
@@ -222,6 +224,9 @@ export default function AdminPanelPage() {
         if (data.settings) {
           setCreatorCommission(data.settings.creatorCommissionPercent);
           setPlatformCommission(data.settings.platformCommissionPercent);
+          if (data.settings.activeMembersDisplayCount !== undefined) {
+            setActiveMembersDisplayCount(String(data.settings.activeMembersDisplayCount));
+          }
           if (data.settings.paymentGatewayMode) setPaymentGatewayMode(data.settings.paymentGatewayMode);
           if (data.settings.payramBaseUrl !== undefined) setPayramBaseUrl(data.settings.payramBaseUrl || 'https://pay.themirage.world');
           if (data.settings.payramApiKey !== undefined) setPayramApiKey(data.settings.payramApiKey || '');
@@ -330,6 +335,7 @@ export default function AdminPanelPage() {
             visibility: editPostForm.visibility,
             price: Number(editPostForm.price || 0),
             status: editPostForm.status,
+            likeCount: Math.max(0, Math.round(Number(editPostForm.likeCount || 0))),
           },
         }),
       });
@@ -435,6 +441,8 @@ export default function AdminPanelPage() {
           avatar: editCreatorForm.avatar,
           banner: editCreatorForm.banner,
           isVerified: Boolean(editCreatorForm.isVerified),
+          followersCount: Math.max(0, Math.round(Number(editCreatorForm.followersCount || 0))),
+          likesCount: Math.max(0, Math.round(Number(editCreatorForm.likesCount || 0))),
           status: editCreatorForm.status,
         }),
       });
@@ -470,6 +478,8 @@ export default function AdminPanelPage() {
           avatar: createCreatorForm.avatar,
           banner: createCreatorForm.banner,
           isVerified: Boolean(createCreatorForm.isVerified),
+          followersCount: Math.max(0, Math.round(Number(createCreatorForm.followersCount || 0))),
+          likesCount: Math.max(0, Math.round(Number(createCreatorForm.likesCount || 0))),
           status: createCreatorForm.status || 'ACTIVE',
         }),
       });
@@ -1020,21 +1030,29 @@ export default function AdminPanelPage() {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const parsedMembers = Math.max(0, Math.round(Number(activeMembersDisplayCount || 0)));
       const res = await fetch('/api/admin/settings', {
         method: 'PATCH',
         headers: authJsonHeaders(),
-        body: JSON.stringify({ creatorCommissionPercent: creatorCommission }),
+        body: JSON.stringify({
+          creatorCommissionPercent: creatorCommission,
+          activeMembersDisplayCount: parsedMembers,
+        }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 2500);
-        showToast(`Commission split updated to ${creatorCommission}% / ${platformCommission}%`);
+        showToast(
+          `Saved: ${creatorCommission}%/${platformCommission}% split & ${
+            parsedMembers > 0 ? formatCompactCount(parsedMembers) : 'live DB'
+          } Active Members display`
+        );
       } else {
-        showToast(data?.message || 'Commission must be between 50% and 95%');
+        showToast(data?.message || 'Unable to save platform settings');
       }
     } catch (e) {
-      showToast('Failed to save commission settings');
+      showToast('Failed to save platform settings');
     }
   };
 
@@ -1355,6 +1373,8 @@ export default function AdminPanelPage() {
                         avatar: '',
                         banner: '',
                         isVerified: true,
+                        followersCount: '0',
+                        likesCount: '0',
                         status: 'ACTIVE',
                       })
                     }
@@ -1378,6 +1398,7 @@ export default function AdminPanelPage() {
                       <th className="py-3 px-4">Creator</th>
                       <th className="py-3 px-4">Handle</th>
                       <th className="py-3 px-4">Monthly Price</th>
+                      <th className="py-3 px-4">Followers / Likes</th>
                       <th className="py-3 px-4">Active Subscribers</th>
                       <th className="py-3 px-4">Net Earnings</th>
                       <th className="py-3 px-4">Verification</th>
@@ -1399,6 +1420,14 @@ export default function AdminPanelPage() {
                           <div className="text-[10px] text-[#d4af37]">{c.category}</div>
                         </td>
                         <td className="py-3.5 px-4">${Number(c.monthlyPrice || 0).toFixed(2)}/mo</td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-white">
+                            {c.followers || formatCompactCount(c.followersCount || 0)} followers
+                          </div>
+                          <div className="text-[10px] text-[#8c8c9e]">
+                            {c.likes || formatCompactCount(c.likesCount || 0)} likes
+                          </div>
+                        </td>
                         <td className="py-3.5 px-4">{c.subscribers || 0}</td>
                         <td className="py-3.5 px-4 text-[#f5d77f] font-semibold">${Number(c.earnings || 0).toFixed(2)}</td>
                         <td className="py-3.5 px-4">
@@ -1428,6 +1457,8 @@ export default function AdminPanelPage() {
                                   avatar: c.avatar || '',
                                   banner: c.banner || '',
                                   isVerified: Boolean(c.isVerified),
+                                  followersCount: String(c.followersCount ?? 0),
+                                  likesCount: String(c.likesCount ?? 0),
                                   status: c.status || 'ACTIVE',
                                 })
                               }
@@ -1516,6 +1547,7 @@ export default function AdminPanelPage() {
                         <th className="py-3 px-4">Visibility</th>
                         <th className="py-3 px-4">Price</th>
                         <th className="py-3 px-4">Sales</th>
+                        <th className="py-3 px-4">Likes</th>
                         <th className="py-3 px-4">Status</th>
                         <th className="py-3 px-4">Moderation Action</th>
                       </tr>
@@ -1569,6 +1601,9 @@ export default function AdminPanelPage() {
                           <td className="py-3.5 px-4 font-semibold text-green-400">
                             {post.salesCount || 0}
                           </td>
+                          <td className="py-3.5 px-4 font-semibold text-pink-300">
+                            {formatCompactCount(post.likeCount || 0)}
+                          </td>
                           <td className="py-3.5 px-4">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               post.status === 'PUBLISHED'
@@ -1595,6 +1630,7 @@ export default function AdminPanelPage() {
                                     visibility: post.visibility,
                                     price: String(post.price || 0),
                                     status: post.status,
+                                    likeCount: String(post.likeCount ?? 0),
                                   })
                                 }
                               />
@@ -2449,41 +2485,90 @@ export default function AdminPanelPage() {
               <div className="p-6 sm:p-8 rounded-3xl bg-[#111118] border border-[#d4af37]/40 space-y-6">
                 <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
                   <Sliders className="w-5 h-5 text-[#f5d77f]" />
-                  Platform Commission Rules (Requirement 2 & 17)
+                  Platform Rules &amp; Public Growth Counters
                 </h3>
                 <p className="text-xs text-[#8c8c9e] leading-relaxed">
-                  Configure the live platform revenue distribution dynamically. This persists on the backend and applies to every new subscription, custom order, and PPV sale.
+                  Configure the live revenue split and control the public Active Members counter shown on the Homepage and About page.
                 </p>
 
                 <form onSubmit={handleSaveSettings} className="space-y-4">
-                  <div>
-                    <label className="text-xs font-semibold text-[#8e8e9e] block mb-1.5">
-                      Creator Commission Percentage (%)
-                    </label>
-                    <input
-                      type="number"
-                      min="50"
-                      max="95"
-                      value={creatorCommission}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setCreatorCommission(val);
-                        setPlatformCommission(100 - val);
-                      }}
-                      className="w-full px-4 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-bold"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-[#8e8e9e] block mb-1.5">
+                        Creator Commission (%)
+                      </label>
+                      <input
+                        type="number"
+                        min="50"
+                        max="95"
+                        value={creatorCommission}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          setCreatorCommission(val);
+                          setPlatformCommission(100 - val);
+                        }}
+                        className="w-full px-4 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-[#8e8e9e] block mb-1.5">
+                        Platform Cut (%)
+                      </label>
+                      <input
+                        type="number"
+                        disabled
+                        value={platformCommission}
+                        className="w-full px-4 py-2.5 bg-[#161622]/50 border border-[#29293a] rounded-xl text-[#777788] font-bold cursor-not-allowed"
+                      />
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-[#8e8e9e] block mb-1.5">
-                      Platform Retained Percentage (%)
-                    </label>
+                  <div className="pt-2 border-t border-[#1e1e2b] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-[#8e8e9e]">
+                        Homepage Active Members Display Count
+                      </label>
+                      <span className="px-2 py-0.5 rounded-full bg-[#1a1826] border border-[#d4af37]/30 text-[10px] font-bold text-[#f5d77f]">
+                        Public Display:{' '}
+                        {Number(activeMembersDisplayCount || 0) > 0
+                          ? formatCompactCount(Number(activeMembersDisplayCount))
+                          : `Live (${metrics.activeUsersCount})`}
+                      </span>
+                    </div>
                     <input
                       type="number"
-                      disabled
-                      value={platformCommission}
-                      className="w-full px-4 py-2.5 bg-[#161622]/50 border border-[#29293a] rounded-xl text-[#777788] font-bold cursor-not-allowed"
+                      min="0"
+                      max="100000000"
+                      step="1000"
+                      value={activeMembersDisplayCount}
+                      onChange={(e) => setActiveMembersDisplayCount(e.target.value)}
+                      placeholder="150000"
+                      className="w-full px-4 py-2.5 bg-[#161622] border border-[#29293a] rounded-xl text-white font-bold"
                     />
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {[
+                        { label: '150K', value: '150000' },
+                        { label: '250K', value: '250000' },
+                        { label: '500K', value: '500000' },
+                        { label: 'Real DB Count', value: '0' },
+                      ].map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          onClick={() => setActiveMembersDisplayCount(preset.value)}
+                          className={`px-2.5 py-1 rounded-lg border transition-colors ${
+                            activeMembersDisplayCount === preset.value
+                              ? 'bg-[#d4af37]/20 border-[#d4af37]/50 text-[#f5d77f] font-semibold'
+                              : 'bg-[#161622] border-[#262638] text-[#94a3b8] hover:text-white'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-[#717182]">
+                      Matches 100K+ creator follower metrics publicly. Set to <code className="text-[#f5d77f]">0</code> to display exact registered users ({metrics.totalUsersCount}).
+                    </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-[#161622] border border-[#2b2b3a] space-y-1.5 text-xs">
@@ -2506,13 +2591,13 @@ export default function AdminPanelPage() {
                     className="w-full py-3 rounded-xl gold-button text-xs font-bold shadow-gold-sm flex items-center justify-center gap-2"
                   >
                     <Check className="w-4 h-4" />
-                    Save Commission Changes
+                    Save Platform Rules &amp; Public Counters
                   </button>
 
                   {savedSuccess && (
                     <div className="p-3 rounded-xl bg-green-950/60 border border-green-500/40 text-green-400 text-xs text-center flex items-center justify-center gap-2">
                       <CheckCircle2 className="w-4 h-4" />
-                      Commission configuration successfully saved & persisted to backend!
+                      Platform commission &amp; public counters saved to backend!
                     </div>
                   )}
                 </form>
@@ -2814,16 +2899,24 @@ export default function AdminPanelPage() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               <div className="p-3 rounded-xl bg-[#161622] text-center">
                 <div className="text-[#f5d77f] font-bold">${Number(viewCreator.monthlyPrice || 0).toFixed(2)}</div>
                 <div className="text-[10px] text-[#717182]">Monthly Price</div>
               </div>
               <div className="p-3 rounded-xl bg-[#161622] text-center">
+                <div className="text-white font-bold">{viewCreator.followers || formatCompactCount(viewCreator.followersCount || 0)}</div>
+                <div className="text-[10px] text-[#717182]">Followers</div>
+              </div>
+              <div className="p-3 rounded-xl bg-[#161622] text-center">
+                <div className="text-pink-300 font-bold">{viewCreator.likes || formatCompactCount(viewCreator.likesCount || 0)}</div>
+                <div className="text-[10px] text-[#717182]">Likes</div>
+              </div>
+              <div className="p-3 rounded-xl bg-[#161622] text-center">
                 <div className="text-white font-bold">{viewCreator.subscribers || 0}</div>
                 <div className="text-[10px] text-[#717182]">Subscribers</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#161622] text-center">
+              <div className="p-3 rounded-xl bg-[#161622] text-center col-span-2 sm:col-span-1">
                 <div className="text-green-400 font-bold">${Number(viewCreator.earnings || 0).toFixed(2)}</div>
                 <div className="text-[10px] text-[#717182]">Net Earnings</div>
               </div>
@@ -2850,6 +2943,8 @@ export default function AdminPanelPage() {
                     avatar: target.avatar || '',
                     banner: target.banner || '',
                     isVerified: Boolean(target.isVerified),
+                    followersCount: String(target.followersCount ?? 0),
+                    likesCount: String(target.likesCount ?? 0),
                     status: target.status || 'ACTIVE',
                   });
                 }}
@@ -2943,8 +3038,66 @@ export default function AdminPanelPage() {
                 onError={showToast}
               />
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#8e8e9e] mb-1">
+                  Followers Count ({formatCompactCount(Number(editCreatorForm.followersCount || 0))})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={editCreatorForm.followersCount ?? '0'}
+                  onChange={(e) => setEditCreatorForm({ ...editCreatorForm, followersCount: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[#8e8e9e] mb-1">
+                  Profile Likes Count ({formatCompactCount(Number(editCreatorForm.likesCount || 0))})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={editCreatorForm.likesCount ?? '0'}
+                  onChange={(e) => setEditCreatorForm({ ...editCreatorForm, likesCount: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                />
+              </div>
+            </div>
             <div className="flex items-center justify-between pt-1">
-              <label className="flex items-center gap-2 text-white cursor-pointer">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#8e8e9e] mb-1">
+                  Initial Followers ({formatCompactCount(Number(createCreatorForm.followersCount || 0))})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={createCreatorForm.followersCount ?? '0'}
+                  onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, followersCount: e.target.value })}
+                  placeholder="e.g. 120000"
+                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[#8e8e9e] mb-1">
+                  Initial Profile Likes ({formatCompactCount(Number(createCreatorForm.likesCount || 0))})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={createCreatorForm.likesCount ?? '0'}
+                  onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, likesCount: e.target.value })}
+                  placeholder="e.g. 250000"
+                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editCreatorForm.isVerified}
@@ -3060,6 +3213,19 @@ export default function AdminPanelPage() {
                   <option value="ARCHIVED">ARCHIVED</option>
                 </select>
               </div>
+            </div>
+            <div>
+              <label className="block text-[#8e8e9e] mb-1">
+                Post Likes Count ({formatCompactCount(Number(editPostForm.likeCount || 0))})
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={editPostForm.likeCount ?? '0'}
+                onChange={(e) => setEditPostForm({ ...editPostForm, likeCount: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+              />
             </div>
             <button type="submit" className="w-full py-2.5 rounded-xl gold-button font-bold">
               Save Post Changes
@@ -3378,6 +3544,36 @@ export default function AdminPanelPage() {
                 placeholder="Official Mirage creator bio..."
                 className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#8e8e9e] mb-1">
+                  Initial Followers ({formatCompactCount(Number(createCreatorForm.followersCount || 0))})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={createCreatorForm.followersCount ?? '0'}
+                  onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, followersCount: e.target.value })}
+                  placeholder="e.g. 120000"
+                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[#8e8e9e] mb-1">
+                  Initial Profile Likes ({formatCompactCount(Number(createCreatorForm.likesCount || 0))})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={createCreatorForm.likesCount ?? '0'}
+                  onChange={(e) => setCreateCreatorForm({ ...createCreatorForm, likesCount: e.target.value })}
+                  placeholder="e.g. 250000"
+                  className="w-full px-3 py-2 rounded-xl bg-[#161622] border border-[#2b2b3c] text-white"
+                />
+              </div>
             </div>
             <label className="flex items-center gap-2 text-white cursor-pointer">
               <input

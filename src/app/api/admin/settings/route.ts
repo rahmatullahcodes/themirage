@@ -130,6 +130,7 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const {
       creatorCommissionPercent,
+      activeMembersDisplayCount,
       paymentGatewayMode,
       payramBaseUrl,
       payramApiKey,
@@ -154,6 +155,18 @@ export async function PATCH(req: NextRequest) {
       validatedCommission = val;
     }
 
+    let validatedMembersDisplay: number | undefined;
+    if (activeMembersDisplayCount !== undefined) {
+      const val = Number(activeMembersDisplayCount);
+      if (!Number.isFinite(val) || val < 0 || val > 100_000_000) {
+        return NextResponse.json(
+          { success: false, message: 'activeMembersDisplayCount must be between 0 and 100,000,000' },
+          { status: 400 }
+        );
+      }
+      validatedMembersDisplay = Math.round(val);
+    }
+
     if (
       paymentGatewayMode !== undefined &&
       paymentGatewayMode !== 'AUTO' &&
@@ -168,6 +181,7 @@ export async function PATCH(req: NextRequest) {
 
     updatePlatformSettings({
       creatorCommissionPercent: validatedCommission,
+      activeMembersDisplayCount: validatedMembersDisplay,
       paymentGatewayMode: paymentGatewayMode as PaymentGatewayMode | undefined,
       payramBaseUrl,
       payramApiKey,

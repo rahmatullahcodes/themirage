@@ -46,6 +46,8 @@ export async function POST(req: NextRequest) {
       avatar,
       banner,
       isVerified,
+      followersCount,
+      likesCount,
       status,
     } = body || {};
 
@@ -83,6 +85,8 @@ export async function POST(req: NextRequest) {
       avatar,
       banner,
       isVerified: Boolean(isVerified),
+      followersCount: followersCount !== undefined ? Number(followersCount) : undefined,
+      likesCount: likesCount !== undefined ? Number(likesCount) : undefined,
       status: status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
       exactHandle: true,
     });
@@ -112,7 +116,21 @@ export async function PATCH(req: NextRequest) {
     if (!auth.ok) return auth.response;
 
     const body = await req.json();
-    const { creatorId, action, name, handle, category, monthlyPrice, bio, avatar, banner, isVerified, status } = body || {};
+    const {
+      creatorId,
+      action,
+      name,
+      handle,
+      category,
+      monthlyPrice,
+      bio,
+      avatar,
+      banner,
+      isVerified,
+      followersCount,
+      likesCount,
+      status,
+    } = body || {};
 
     if (!creatorId) {
       return NextResponse.json({ success: false, message: 'creatorId is required' }, { status: 400 });
@@ -127,6 +145,8 @@ export async function PATCH(req: NextRequest) {
       avatar !== undefined ||
       banner !== undefined ||
       isVerified !== undefined ||
+      followersCount !== undefined ||
+      likesCount !== undefined ||
       status !== undefined;
 
     if (hasUpdates && action !== 'TOGGLE_VERIFY') {
@@ -139,6 +159,8 @@ export async function PATCH(req: NextRequest) {
         avatar,
         banner,
         isVerified,
+        followersCount,
+        likesCount,
         status,
       });
       if (!result.success) {

@@ -28,6 +28,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import FeaturedCreatorCard from '@/components/FeaturedCreatorCard';
+import { formatCompactCount } from '@/lib/formatStats';
 
 // High quality, stylish model images aligned with creator identities
 const HERO_CREATOR_IMG = '/assets/creators/luna-rae/avatar.jpg';
@@ -48,6 +49,7 @@ export interface HomeCreatorItem {
 export interface HomeStats {
   totalCreators: number;
   totalMembers: number;
+  totalMembersFormatted?: string;
   creatorCommissionPercent: number;
 }
 
@@ -233,8 +235,13 @@ export default function HomeClient({ initialCreators, initialStats }: HomeClient
                   <div className="text-[10px] text-[#717182] uppercase tracking-wider mt-0.5">Verified Creators</div>
                 </div>
                 <div>
-                  <div className="text-lg sm:text-xl font-bold font-serif text-white">
-                    {statsLoaded ? stats.totalMembers : '—'}
+                  <div
+                    className="text-lg sm:text-xl font-bold font-serif text-white"
+                    title={statsLoaded ? `${stats.totalMembers.toLocaleString()} Active Members` : undefined}
+                  >
+                    {statsLoaded
+                      ? stats.totalMembersFormatted || formatCompactCount(stats.totalMembers)
+                      : '—'}
                   </div>
                   <div className="text-[10px] text-[#717182] uppercase tracking-wider mt-0.5">Active Members</div>
                 </div>
